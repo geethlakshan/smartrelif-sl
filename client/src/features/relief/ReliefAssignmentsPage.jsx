@@ -30,8 +30,9 @@ export default function ReliefAssignmentsPage() {
   const [assignError, setAssignError] = useState(null);
   const [result, setResult] = useState(null);
 
-  const pending = items.filter((i) => i.relief.status === 'PENDING');
-  const assigned = items.filter((i) => i.relief.status === 'ASSIGNED');
+  const safeItems = Array.isArray(items) ? items : [];
+  const pending = safeItems.filter((i) => i.relief?.status === 'PENDING');
+  const assigned = safeItems.filter((i) => i.relief?.status === 'ASSIGNED');
 
   // Deep link from attendance: open the matching lesson until the admin picks another.
   const linkedEntry = Number(params.get('entryId')) || null;
@@ -45,8 +46,8 @@ export default function ReliefAssignmentsPage() {
     return list.filter((i) => `${classLabel(i.cls)} ${i.subject?.subject_name} ${i.absentTeacher?.full_name} ${i.substitute?.full_name ?? ''}`.toLowerCase().includes(q));
   }, [tab, pending, assigned, query]);
 
-  const selectedItem = selected && items.find((i) => i.relief.relief_id === selected.reliefId);
-  const coverage = items.length ? Math.round((assigned.length / items.length) * 1000) / 10 : 100;
+  const selectedItem = selected && safeItems.find((i) => i.relief?.relief_id === selected.reliefId);
+  const coverage = safeItems.length ? Math.round((assigned.length / safeItems.length) * 1000) / 10 : 100;
 
   const toggleRow = (item) => {
     const id = item.relief.relief_id;
