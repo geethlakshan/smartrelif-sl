@@ -1,10 +1,11 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import ReliefAssignmentsPage from './ReliefAssignmentsPage';
 import DashboardPage from './DashboardPage';
 import { resetMockDatabase } from '../../services/mockStore';
+import * as reliefService from '../../services/reliefService';
 
 describe('Relief Assignments (SRSL-59)', () => {
   beforeEach(() => resetMockDatabase());
@@ -37,5 +38,22 @@ describe('Dashboard pending widget (SRSL-60)', () => {
     render(<MemoryRouter><DashboardPage /></MemoryRouter>);
     expect(await screen.findByRole('heading', { name: /Pending Relief Assignments/ })).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Find Relief' }).length).toBeGreaterThan(0);
+  });
+});
+
+describe('Empty substitute arrays (SRSL-76)', () => {
+  beforeEach(() => {
+    resetMockDatabase();
+    vi.restoreAllMocks();
+  });
+
+  it('shows empty state when no substitute candidates are available', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(reliefService, 'getCandidates').mockResolvedValueOnce([]);
+
+    render(<MemoryRouter initialEntries={['/relief']}><ReliefAssignmentsPage /></MemoryRouter>);
+    await user.click((await screen.findAllByRole('button', { name: 'Find Relief' }))[0]);
+
+    expect(await screen.findByText(/No teacher is free for this period/i)).toBeInTheDocument();
   });
 });

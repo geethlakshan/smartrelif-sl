@@ -18,17 +18,25 @@ const RANK_LABEL = ['#1 Top Recommendation', '#2 Strong Match', '#3 Standby Matc
 export default function CandidateDropdown({ item, selectedId, onSelect }) {
   const { data, error, loading, reload } = useAsync(() => getCandidates(item.relief.relief_id), [item.relief.relief_id]);
   const [showAll, setShowAll] = useState(false);
+  const candidates = Array.isArray(data) ? data : [];
 
   if (loading && !data) return <LoadingState label="Ranking available teachers…" />;
   if (error) return <ErrorState error={error} onRetry={reload} />;
-  if (!data.length) return <EmptyState title="No teacher is free for this period" message="Everyone is teaching, on leave, or at the weekly relief cap. Consider combining classes or a manual override." />;
+  if (candidates.length === 0) {
+  return (
+    <EmptyState
+      title="No teacher is free for this period"
+      message="Everyone is teaching, on leave, or at the weekly relief cap. Consider combining classes or a manual override."
+    />
+  );
+}
 
-  const shown = showAll ? data : data.slice(0, 3);
+  const shown = showAll ? candidates : candidates.slice(0, 3);
   return (
     <div>
       <p className="mb-3 flex items-center gap-2 text-sm text-slate-600">
         <Sparkles className="h-4 w-4 text-primary-600" aria-hidden="true" />
-        {data.length} available teachers ranked by the 5-factor suitability score.
+        {candidates.length} available teachers ranked by the 5-factor suitability score.
       </p>
       <ul role="listbox" aria-label={`Candidates for Period ${item.relief.period}`} className="space-y-2">
         {shown.map((c, i) => {
@@ -60,10 +68,10 @@ export default function CandidateDropdown({ item, selectedId, onSelect }) {
           );
         })}
       </ul>
-      {data.length > 3 && (
+      {candidates.length > 3 && (
         <button type="button" onClick={() => setShowAll((v) => !v)} className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-primary-600 hover:underline">
           <ChevronDown className={`h-4 w-4 transition-transform ${showAll ? 'rotate-180' : ''}`} aria-hidden="true" />
-          {showAll ? 'Show top 3 only' : `Show all ${data.length} candidates`}
+          {showAll ? 'Show top 3 only' : `Show all ${candidates.length} candidates`}
         </button>
       )}
     </div>

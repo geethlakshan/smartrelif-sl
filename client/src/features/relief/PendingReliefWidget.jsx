@@ -20,7 +20,8 @@ const PRIORITY = {
  * the chosen row via `renderExpanded`).
  */
 export default function PendingReliefWidget({ items, activeId, onFindRelief, renderExpanded, compact = false }) {
-  if (items.length === 0) {
+  const safeItems = Array.isArray(items) ? items : [];
+  if (safeItems.length === 0) {
     return <EmptyState title="All classes are covered" message="No lessons are waiting for a relief teacher on this day." />;
   }
   return (
@@ -37,8 +38,9 @@ export default function PendingReliefWidget({ items, activeId, onFindRelief, ren
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
-          {items.map((item) => {
+          {safeItems.map((item) => {
             const p = PRIORITY[item.priority];
+            const safePriority = p ?? PRIORITY.routine;
             const open = item.relief.relief_id === activeId;
             const assigned = item.relief.status === 'ASSIGNED';
             return (
@@ -47,9 +49,9 @@ export default function PendingReliefWidget({ items, activeId, onFindRelief, ren
                   {!compact && (
                     <td className="px-4 py-3">
                       {!assigned && (
-                        <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${p.cls}`}>
-                          <p.icon className="h-3.5 w-3.5" aria-hidden="true" />
-                          {p.label}{item.priority === 'urgent' || item.priority === 'high' ? ` · ${item.minutesUntil} min` : ''}
+                        <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${safePriority.cls}`}>
+                          <safePriority.icon className="h-3.5 w-3.5" aria-hidden="true" />
+                          {safePriority.label}{item.priority === 'urgent' || item.priority === 'high' ? ` · ${item.minutesUntil} min` : ''}
                         </span>
                       )}
                     </td>
