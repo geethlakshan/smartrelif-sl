@@ -14,7 +14,7 @@ import { addDays, dayName, formatShortDate, lastSchoolDay, startOfWeek } from '.
 import { buildGrid, classLabel, entriesForClass, entriesForTeacher, findConflicts } from '../../utils/timetable';
 import { toCSV, downloadText } from '../../utils/csv';
 import TimetableGrid from './TimetableGrid';
-
+import CsvUploadModal from '../../pages/CsvUploadModal';
 /**
  * SRSL-99: Master Timetable with Class View / Teacher View toggle.
  * The view, the selected class or teacher, and the week offset live in the URL
@@ -24,6 +24,7 @@ import TimetableGrid from './TimetableGrid';
 export default function MasterTimetablePage() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
+  const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [filter, setFilter] = useState('');
   const highlightText = useDebounce(filter.trim().toLowerCase());
 
@@ -103,13 +104,20 @@ export default function MasterTimetablePage() {
         description="Academic year master schedule with this week's relief overrides."
         actions={
           <>
-            <Button variant="secondary" icon={Upload} onClick={() => navigate('/registry/import')}>Upload Timetable CSV</Button>
+            <Button variant="secondary" icon={Upload} onClick={() => setIsUploadModalOpen(true)}>Upload Timetable CSV </Button>
             <Button variant="outline" icon={Download} onClick={downloadTemplate}>Download Template</Button>
             <Button variant="outline" icon={FileDown} onClick={exportCurrentCSV} disabled={!data}>Export CSV</Button>
             <Button variant="outline" icon={Printer} onClick={() => window.print()} disabled={!data}>Export (PDF)</Button>
           </>
         }
       />
+      /* Upload CSV Modal */
+            {isUploadModalOpen && (
+        <CsvUploadModal
+          onClose={() => setIsUploadModalOpen(false)}
+          onDownloadTemplate={downloadTemplate}
+        />
+      )}
 
       <div className="no-print mb-4 flex flex-wrap items-center gap-3 rounded-2xl bg-primary-50/70 p-3">
         <div className="flex items-center gap-1 rounded-xl bg-white p-1 shadow-sm">
