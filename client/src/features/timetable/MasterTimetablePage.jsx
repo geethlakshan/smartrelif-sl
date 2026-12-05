@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Download, FileDown, Printer, ShieldCheck, ShieldAlert, Upload, CalendarDays } from 'lucide-react';
 import PageHeader from '../../components/layout/PageHeader';
 import Button from '../../components/ui/Button';
@@ -23,7 +23,6 @@ import CsvUploadModal from '../../pages/CsvUploadModal';
  */
 export default function MasterTimetablePage() {
   const [params, setParams] = useSearchParams();
-  const navigate = useNavigate();
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [filter, setFilter] = useState('');
   const highlightText = useDebounce(filter.trim().toLowerCase());
