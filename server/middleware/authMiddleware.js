@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'smartrelief-sl-super-secret-jwt-key-2026';
+// Secret now comes from the shared config (no hardcoded fallback any more)
+const { JWT_SECRET } = require('../config/jwt');
 
 // SRSL-33: Verify JWT Token Middleware
 const verifyToken = (req, res, next) => {
@@ -16,7 +17,9 @@ const verifyToken = (req, res, next) => {
   const token = authHeader.split(' ')[1];
 
   try {
-    const decoded = jwt.verify(token, JWT_SECRET);
+    // Only accept tokens signed with HS256, the algorithm our login uses.
+    // This blocks "algorithm confusion" tricks where an attacker picks a weaker one.
+    const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
     req.user = decoded; // Contains { userId, email, fullName, role }
     next();
   } catch (error) {
