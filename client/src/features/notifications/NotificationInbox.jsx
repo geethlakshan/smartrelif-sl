@@ -1,11 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Bell, CheckCheck, Clock, RefreshCw, UserCheck, BookOpen } from 'lucide-react';
-import {
-  fetchNotifications,
-  getReadNotificationIds,
-  markAllNotificationsRead,
-  markNotificationRead,
-} from '../../services/notificationService';
 import { formatLongDate } from '../../utils/dates';
 
 function formatShortDate(value) {
@@ -15,76 +9,23 @@ function formatShortDate(value) {
   return formatLongDate(parsed.toISOString().slice(0, 10));
 }
 
-export default function NotificationInbox({ onUnreadChange, compact = false }) {
-  const [items, setItems] = useState([]);
-  const [readIds, setReadIds] = useState(() => getReadNotificationIds());
+/**
+ * SRSL-103: the notification list. It only DISPLAYS data; loading, polling and
+ * "read" tracking live in hooks/useNotifications.js and arrive as props.
+ */
+export default function NotificationInbox({
+  items,
+  readIds,
+  unreadCount,
+  loading,
+  error,
+  onRefresh,
+  onMarkRead,
+  onMarkAllRead,
+  compact = false,
+}) {
+  // Only the All / Unread tab is local to this component
   const [filter, setFilter] = useState('ALL');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
-  const runFetch = useCallback(async (signal, isManualRefresh = false) => {
-    if (isManualRefresh) {
-      setLoading(true);
-      setError('');
-    }
-    try {
-      const list = await fetchNotifications({ signal });
-      if (signal?.aborted) return [];
-      return list;
-    } catch (err) {
-      if (err.name === 'AbortError') return null;
-      throw err;
-    }
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    let active = true;
-
-    Promise.resolve().then(async () => {
-      try {
-        const list = await runFetch(controller.signal, false);
-        if (!active || !list) return;
-        const currentRead = getReadNotificationIds();
-        setItems(list);
-        setReadIds(currentRead);
-        setError('');
-        const unread = list.filter((n) => !currentRead.has(String(n.notificationId))).length;
-        onUnreadChange?.(unread);
-      } catch (err) {
-        if (!active) return;
-        setError(err.message || 'Could not load notifications.');
-      } finally {
-        if (active) setLoading(false);
-      }
-    });
-
-    return () => {
-      active = false;
-      controller.abort();
-    };
-  }, [onUnreadChange, runFetch]);
-
-  const handleRefresh = async () => {
-    try {
-      const list = await runFetch(undefined, true);
-      if (!list) return;
-      const currentRead = getReadNotificationIds();
-      setItems(list);
-      setReadIds(currentRead);
-      const unread = list.filter((n) => !currentRead.has(String(n.notificationId))).length;
-      onUnreadChange?.(unread);
-    } catch (err) {
-      setError(err.message || 'Could not load notifications.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const unreadCount = useMemo(
-    () => items.filter((n) => !readIds.has(String(n.notificationId))).length,
-    [items, readIds]
-  );
 
   const visibleItems = useMemo(() => {
     if (filter === 'UNREAD') {
@@ -92,20 +33,6 @@ export default function NotificationInbox({ onUnreadChange, compact = false }) {
     }
     return items;
   }, [items, readIds, filter]);
-
-  const handleSelectItem = (item) => {
-    const updated = markNotificationRead(item.notificationId);
-    setReadIds(new Set(updated));
-    const remainingUnread = items.filter((n) => !updated.has(String(n.notificationId))).length;
-    onUnreadChange?.(remainingUnread);
-  };
-
-  const handleMarkAllRead = () => {
-    const allIds = items.map((n) => n.notificationId);
-    const updated = markAllNotificationsRead(allIds);
-    setReadIds(new Set(updated));
-    onUnreadChange?.(0);
-  };
 
   return (
     <div className={`flex flex-col gap-3 ${compact ? '' : 'mx-auto max-w-2xl'}`}>
@@ -139,7 +66,7 @@ export default function NotificationInbox({ onUnreadChange, compact = false }) {
           {unreadCount > 0 && (
             <button
               type="button"
-              onClick={handleMarkAllRead}
+              onClick={onMarkAllRead}
               className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-primary-700 hover:bg-primary-50"
             >
               <CheckCheck className="h-3.5 w-3.5" />
@@ -148,7 +75,7 @@ export default function NotificationInbox({ onUnreadChange, compact = false }) {
           )}
           <button
             type="button"
-            onClick={handleRefresh}
+            onClick={onRefresh}
             disabled={loading}
             className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50"
             aria-label="Refresh notifications"
@@ -171,7 +98,7 @@ export default function NotificationInbox({ onUnreadChange, compact = false }) {
           <p className="mt-1 text-xs text-rose-700">{error}</p>
           <button
             type="button"
-            onClick={handleRefresh}
+            onClick={onRefresh}
             className="mt-3 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-rose-700"
           >
             Try Again
@@ -195,7 +122,7 @@ export default function NotificationInbox({ onUnreadChange, compact = false }) {
               <li key={item.notificationId}>
                 <button
                   type="button"
-                  onClick={() => handleSelectItem(item)}
+                  onClick={() => onMarkRead(item.notificationId)}
                   className={`w-full rounded-xl border p-3.5 text-left transition ${
                     isUnread
                       ? 'border-primary-200 bg-primary-50/40 hover:bg-primary-50/70'
