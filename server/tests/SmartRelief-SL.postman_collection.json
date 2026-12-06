@@ -231,6 +231,71 @@
         "method": "GET",
         "url": "{{baseUrl}}/api/notifications"
       }
+    },
+      {
+    "name": "TC-09: Admin Sees School-Wide Notifications (SRSL-102)",
+    "event": [
+      {
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Status code is 200 OK for ADMIN', function () {",
+            "    pm.response.to.have.status(200);",
+            "});",
+            "pm.test('Returns a notifications array and a matching count', function () {",
+            "    const json = pm.response.json();",
+            "    pm.expect(json.success).to.eql(true);",
+            "    pm.expect(json.notifications).to.be.an('array');",
+            "    pm.expect(json.count).to.eql(json.notifications.length);",
+            "});",
+            "pm.test('Only ASSIGNED reliefs are returned (no pending ones)', function () {",
+            "    pm.response.json().notifications.forEach(function (n) {",
+            "        pm.expect(n.status).to.eql('ASSIGNED');",
+            "    });",
+            "});"
+          ]
+        }
+      }
+    ],
+    "request": {
+      "method": "GET",
+      "header": [
+        { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+      ],
+      "url": "{{baseUrl}}/api/notifications"
     }
+  },
+  {
+    "name": "TC-10: Reject Token Forged With the Old Default Secret (SRSL-33 regression)",
+    "event": [
+      {
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "// This token is signed with the OLD hardcoded secret that used to be in the repo.",
+            "// After the fix the server must treat it as invalid.",
+            "pm.test('Status code is 401 Unauthorized', function () {",
+            "    pm.response.to.have.status(401);",
+            "});",
+            "pm.test('Forged ADMIN token does not grant access', function () {",
+            "    pm.expect(pm.response.json().success).to.eql(false);",
+            "});"
+          ]
+        }
+      }
+    ],
+    "request": {
+      "method": "GET",
+      "header": [
+        {
+          "key": "Authorization",
+          "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjEsImVtYWlsIjoiYXR0YWNrZXJAZXhhbXBsZS5jb20iLCJmdWxsTmFtZSI6IkZvcmdlZCBBZG1pbiIsInJvbGUiOiJBRE1JTiIsImV4cCI6NDEwMjQ0NDgwMCwiaWF0IjoxNzk2NTg3NzcyfQ.W7Tnoazt6rySL_IkdzDUf9PYeseMvHZJ2jqFYFMjh5g"
+        }
+      ],
+      "url": "{{baseUrl}}/api/auth/admin-check"
+    }
+  }
   ]
 }
