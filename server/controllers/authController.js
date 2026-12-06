@@ -3,7 +3,8 @@ const jwt = require('jsonwebtoken');
 const { PrismaClient } = require('@prisma/client');
 
 const prisma = new PrismaClient();
-const JWT_SECRET = process.env.JWT_SECRET || 'smartrelief-sl-super-secret-jwt-key-2026';
+// Secret and lifetime come from the shared config
+const { JWT_SECRET, JWT_EXPIRES_IN } = require('../config/jwt');
 
 // SRSL-26: POST /api/auth/login
 const login = async (req, res) => {
@@ -47,7 +48,8 @@ const login = async (req, res) => {
       role: user.role.role_name
     };
 
-    const token = jwt.sign(tokenPayload, JWT_SECRET, { expiresIn: '12h' });
+    // Sign with the shared secret; lifetime is defined in config/jwt.js
+    const token = jwt.sign(tokenPayload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
 
     return res.status(200).json({
       success: true,
