@@ -13,6 +13,7 @@ import DashboardPage from './features/relief/DashboardPage';
 import ReliefAssignmentsPage from './features/relief/ReliefAssignmentsPage';
 import TeacherWorkloadPage from './features/master-data/TeacherWorkloadPage';
 import { LoadingState } from './components/ui/States';
+import NotificationsPage from './features/notifications/NotificationsPage';
 
 // Reports pulls in the chart and Markdown libraries, so it is loaded only when opened.
 const ReportsPage = lazy(() => import('./features/reports/ReportsPage'));
@@ -31,7 +32,7 @@ export default function App() {
         <Route path="teacher/today" element={<PlaceholderPage title="Teacher Dashboard" />} />
         <Route path="attendance" element={<DailyAttendancePage />} />
         <Route path="relief" element={<ReliefAssignmentsPage />} />
-        <Route path="timetable" element={<MasterTimetablePage />} />
+        <Route path="notifications" element={<NotificationsPage />} />
 
         <Route path="registry" element={<Navigate to="/registry/teachers" replace />} />
         <Route path="registry/:tab" element={<SchoolDataManagementPage />} />

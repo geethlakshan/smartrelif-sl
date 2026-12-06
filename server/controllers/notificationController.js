@@ -9,7 +9,8 @@ const getNotifications = async (req, res) => {
 
     // 1. If Teacher: show relief periods directly assigned to this teacher
     //    If Admin: show recent relief assignments across the school
-    const whereClause = role === 'ADMIN' ? {} : { user_id: userId };
+    const whereClause =
+      role === 'ADMIN' ? { status: 'ASSIGNED' } : { user_id: userId, status: 'ASSIGNED' };
 
     const reliefs = await prisma.relief.findMany({
       where: whereClause,
