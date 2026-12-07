@@ -6,6 +6,8 @@ const notificationRoutes = require('./routes/notificationRoutes');
 const reliefRoutes = require('./routes/reliefRoutes');
 const attendanceRoutes = require('./routes/attendanceRoutes');
 const masterDataRoutes = require('./routes/masterDataRoutes');
+const teacherRoutes = require('./routes/teacherRoutes');
+const reportRoutes = require('./routes/reportRoutes');
 const { errorHandler } = require('./lib/request');
 
 const app = express();
@@ -28,6 +30,8 @@ app.get('/api/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/attendance', attendanceRoutes);
+app.use('/api/teacher', teacherRoutes);
+app.use('/api/reports', reportRoutes);
 app.use('/api', masterDataRoutes, reliefRoutes);
 app.use(errorHandler);
 

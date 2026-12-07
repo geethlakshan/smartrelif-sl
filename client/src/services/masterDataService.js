@@ -136,6 +136,48 @@ export async function getTimetable() {
   return clone(db().timetable);
 }
 
+export async function saveLesson(values, entryId) {
+  if (!USE_MOCKS) {
+    const response = entryId ? await api.put(`/api/timetable/${entryId}`, values) : await api.post('/api/timetable', values);
+    return response.entry;
+  }
+  await delay();
+  const { timetable, reliefs } = db();
+  const existing = timetable.find((entry) => entry.entry_id === entryId);
+  if (entryId && !existing) throw new Error('The timetable entry no longer exists.');
+  const overlapping = timetable.filter((entry) => entry.entry_id !== entryId
+    && entry.day_of_week === values.day_of_week && entry.period === values.period);
+  if (overlapping.some((entry) => entry.user_id === values.user_id)) throw new Error('The teacher already has a lesson in this period.');
+  if (overlapping.some((entry) => entry.class_id === values.class_id)) throw new Error('The class already has a lesson in this period.');
+  if (existing) {
+    if (reliefs.some((relief) => relief.entry_id === entryId)
+      && Object.keys(values).some((key) => existing[key] !== values[key])) {
+      throw new Error('This timetable entry has relief records and cannot be changed.');
+    }
+    return clone(Object.assign(existing, values));
+  }
+  const entry = { entry_id: Math.max(0, ...timetable.map((row) => row.entry_id)) + 1, ...values };
+  timetable.push(entry);
+  return clone(entry);
+}
+
+export async function removeMasterRecord(resource, id) {
+  if (!USE_MOCKS) return api.delete(`/api/${resource}/${id}`);
+  await delay();
+  const data = db();
+  const idField = { teachers: 'user_id', classes: 'class_id', subjects: 'subject_id', timetable: 'entry_id' }[resource];
+  const inUse = resource === 'timetable'
+    ? data.reliefs.some((relief) => relief.entry_id === id)
+    : data.timetable.some((entry) => entry[idField] === id);
+  const teacherHistory = resource === 'teachers' && [data.attendances, data.reliefs, data.specialDuties ?? []]
+    .some((rows) => rows.some((row) => row.user_id === id));
+  if (inUse || teacherHistory) throw new Error('Existing timetable, attendance or relief records use this item.');
+  data[resource] = data[resource].filter((record) => record[idField] !== id);
+  if (resource === 'subjects') {
+    for (const teacher of data.teachers) teacher.subjects = teacher.subjects.filter((subject) => subject.subject_id !== id);
+  }
+}
+
 export async function uploadTimetable(file) {
   if (USE_MOCKS) throw new Error('Connect the app to the backend to import a timetable.');
   const body = new FormData();

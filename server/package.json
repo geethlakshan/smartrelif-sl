@@ -8,7 +8,7 @@
     "dev": "node index.js",
     "seed": "node prisma/seed.js",
     "db:clean": "node prisma/clean-db.js",
-    "test": "echo \"No automated server tests yet - use the Postman collection in server/tests\""
+    "test": "node --test"
   },
   "prisma": {
     "seed": "node prisma/seed.js"

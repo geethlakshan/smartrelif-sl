@@ -6,32 +6,36 @@ import { X } from 'lucide-react';
  * returns to the button that opened it when it closes, and the page behind
  * can't scroll. Screen readers announce it through role="dialog" + aria-labelledby.
  */
-export default function Modal({ open, onClose, title, description, children, footer, size = 'md' }) {
+export default function Modal({ open, onClose, title, description, children, footer, size = 'md', closeDisabled = false }) {
   const titleId = useId();
   const panelRef = useRef(null);
 
   useEffect(() => {
     if (!open) return undefined;
     const previouslyFocused = document.activeElement;
-    const onKey = (e) => e.key === 'Escape' && onClose();
-    document.addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
     // focus the first form field (or the panel) once rendered
     const first = panelRef.current?.querySelector('input, select, textarea, button:not([data-close])');
     (first ?? panelRef.current)?.focus();
     return () => {
-      document.removeEventListener('keydown', onKey);
       document.body.style.overflow = '';
       previouslyFocused?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || closeDisabled) return undefined;
+    const onKey = (e) => e.key === 'Escape' && onClose();
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open, onClose, closeDisabled]);
 
   if (!open) return null;
   const width = size === 'lg' ? 'max-w-2xl' : 'max-w-lg';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-slate-900/40" onClick={onClose} aria-hidden="true" />
+      <div className="absolute inset-0 bg-slate-900/40" onClick={closeDisabled ? undefined : onClose} aria-hidden="true" />
       <div
         ref={panelRef}
         role="dialog"
@@ -45,7 +49,7 @@ export default function Modal({ open, onClose, title, description, children, foo
             <h2 id={titleId} className="text-lg font-semibold text-slate-900">{title}</h2>
             {description && <p className="mt-0.5 text-sm text-slate-500">{description}</p>}
           </div>
-          <button type="button" data-close onClick={onClose} className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100" aria-label="Close">
+          <button type="button" data-close onClick={onClose} disabled={closeDisabled} className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100" aria-label="Close">
             <X className="h-5 w-5" />
           </button>
         </div>

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Download, FileDown, Printer, ShieldCheck, ShieldAlert, Upload, CalendarDays } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, FileDown, Printer, ShieldCheck, ShieldAlert, Upload, CalendarDays, Plus } from 'lucide-react';
 import PageHeader from '../../components/layout/PageHeader';
 import Button from '../../components/ui/Button';
 import Select from '../../components/ui/Select';
@@ -8,13 +8,15 @@ import SearchInput from '../../components/ui/SearchInput';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import { useAsync } from '../../hooks/useAsync';
 import { useDebounce } from '../../hooks/useDebounce';
-import { getMasterData } from '../../services/masterDataService';
+import { getMasterData, removeMasterRecord } from '../../services/masterDataService';
 import { PERIODS_PER_WEEK, SCHOOL_DAYS, PERIODS } from '../../constants/schedule';
 import { addDays, dayName, formatShortDate, lastSchoolDay, startOfWeek } from '../../utils/dates';
 import { buildGrid, classLabel, entriesForClass, entriesForTeacher, findConflicts } from '../../utils/timetable';
 import { toCSV, downloadText } from '../../utils/csv';
 import TimetableGrid from './TimetableGrid';
 import CsvUploadModal from '../../pages/CsvUploadModal';
+import LessonFormModal from './LessonFormModal';
+import DeleteRecordDialog from '../../components/ui/DeleteRecordDialog';
 /**
  * SRSL-99: Master Timetable with Class View / Teacher View toggle.
  * The view, the selected class or teacher, and the week offset live in the URL
@@ -24,6 +26,7 @@ import CsvUploadModal from '../../pages/CsvUploadModal';
 export default function MasterTimetablePage() {
   const [params, setParams] = useSearchParams();
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
+  const [editor, setEditor] = useState(null);
   const location = useLocation();
   const [importedCount, setImportedCount] = useState(() => location.state?.imported ?? null);
   const [filter, setFilter] = useState('');
@@ -54,8 +57,12 @@ export default function MasterTimetablePage() {
   const sortedClasses = useMemo(() => (data ? [...data.classes].sort((a, b) => a.grade - b.grade || a.section.localeCompare(b.section)) : []), [data]);
   const sortedTeachers = useMemo(() => (data ? [...data.teachers].sort((a, b) => a.full_name.localeCompare(b.full_name)) : []), [data]);
 
-  const classId = Number(params.get('classId')) || sortedClasses[0]?.class_id;
-  const teacherId = Number(params.get('teacherId')) || sortedTeachers[0]?.user_id;
+  const classId = sortedClasses.find((cls) => cls.class_id === Number(params.get('classId')))?.class_id ?? sortedClasses[0]?.class_id;
+  const teacherId = sortedTeachers.find((teacher) => teacher.user_id === Number(params.get('teacherId')))?.user_id ?? sortedTeachers[0]?.user_id;
+  const canEdit = !loading && !error && Boolean(classId && teacherId && data?.subjects.length);
+  const openLesson = (day, period, entry) => setEditor({
+    initial: entry ?? { day_of_week: day, period, ...(view === 'class' ? { class_id: classId } : { user_id: teacherId }) },
+  });
 
   const entries = useMemo(() => {
     if (!data) return [];
@@ -105,6 +112,7 @@ export default function MasterTimetablePage() {
         description="Academic year master schedule with this week's relief overrides."
         actions={
           <>
+            <Button icon={Plus} onClick={() => openLesson('Monday', 1)} disabled={!canEdit}>Add lesson</Button>
             <Button variant="secondary" icon={Upload} onClick={() => setIsUploadModalOpen(true)}>Upload Timetable CSV </Button>
             <Button variant="outline" icon={Download} onClick={downloadTemplate}>Download Template</Button>
             <Button variant="outline" icon={FileDown} onClick={exportCurrentCSV} disabled={!data}>Export CSV</Button>
@@ -128,6 +136,17 @@ export default function MasterTimetablePage() {
           }}
         />
       )}
+      {editor && (editor.confirmDelete ? (
+        <DeleteRecordDialog label={`${editor.initial.day_of_week} period ${editor.initial.period} lesson`}
+          onClose={() => setEditor(null)}
+          onDelete={async () => { await removeMasterRecord('timetable', editor.initial.entry_id); reload(); }}
+        />
+      ) : (
+        <LessonFormModal initial={editor.initial} teachers={sortedTeachers} classes={sortedClasses} subjects={data.subjects}
+          onClose={() => setEditor(null)} onSaved={() => { setEditor(null); reload(); }}
+          onRemove={() => setEditor({ ...editor, confirmDelete: true })}
+        />
+      ))}
 
       <div className="no-print mb-4 flex flex-wrap items-center gap-3 rounded-2xl bg-primary-50/70 p-3">
         <div className="flex items-center gap-1 rounded-xl bg-white p-1 shadow-sm">
@@ -179,7 +198,8 @@ export default function MasterTimetablePage() {
             <span className="rounded-lg bg-white px-3 py-1.5 font-medium text-slate-700 shadow-sm">Active Relief: <span className="text-primary-600">{overridesShown} Overrides</span></span>
           </div>
 
-          <TimetableGrid grid={grid} reliefsBySlot={reliefsBySlot} lookups={lookups} view={view} weekStart={weekStart} today={today} highlightText={highlightText} />
+          <TimetableGrid grid={grid} reliefsBySlot={reliefsBySlot} lookups={lookups} view={view} weekStart={weekStart} today={today} highlightText={highlightText}
+            onEdit={canEdit ? openLesson : undefined} />
 
           <div className="mt-6 grid gap-4 lg:grid-cols-2">
             <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">

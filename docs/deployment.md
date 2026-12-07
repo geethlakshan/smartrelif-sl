@@ -8,6 +8,7 @@ Use the team's Supabase project and confirm the `public` schema matches [schema.
 2. Enter the team's `DATABASE_URL` and `DIRECT_URL` from Supabase. An IPv4-compatible Session pooler URI (port 5432) works for both values for a long-running Express service. Store the values in Render's environment settings.
 3. Set `CLIENT_ORIGINS` to the Vercel origin. Use comma-separated origins if you also want to allow a team preview. Enter the frontend origin when it is known.
 4. After deploying, open `https://YOUR-API.onrender.com/api/health`. Use an existing team test account to verify `POST /api/auth/login` and a protected API such as `GET /api/teachers`.
+5. To enable Gemini insights, add `GEMINI_API_KEY` to the Render service's environment. Set `GEMINI_MODEL` if your account uses a different model. The API sends aggregate counts and weekday patterns to Gemini. The Reports page labels the insights source and shows rule-based suggestions when Gemini is unavailable.
 
 ## Vercel frontend
 
@@ -17,8 +18,10 @@ Use the team's Supabase project and confirm the `public` schema matches [schema.
 
 ## API and import behavior
 
-The CRUD routes are `/api/teachers`, `/api/subjects`, `/api/classes`, and `/api/timetable`. Attendance uses `/api/attendance`. The relief view loads `/api/relief/pending` by date and `/api/reliefs` by range. Candidate ranking uses `/api/relief/:id/candidates`, and confirmation uses `POST /api/relief/assign`.
+The CRUD routes are `/api/teachers`, `/api/subjects`, `/api/classes`, and `/api/timetable`. Admins can manage individual lessons from **Master Timetable** or import a CSV. Attendance uses `/api/attendance`. The relief view loads `/api/relief/pending` by date and `/api/reliefs` by range. Candidate ranking uses `/api/relief/:id/candidates`, and confirmation uses `POST /api/relief/assign`.
 
 Upload the timetable template as the multipart `file` to `POST /api/timetable/import`. The import adds new timetable slots in one transaction. Invalid rows or overlaps reject the entire file with row-level errors.
 
-Ranking uses a weekly cap of four, awards zero special-duty points on a conflict, and follows the mock's present-by-default rule for teachers whose attendance is unmarked. The Reports and AI screens require their separate backend endpoints for live data.
+Ranking uses a weekly cap of four, awards zero special-duty points on a conflict, and follows the mock's present-by-default rule for teachers whose attendance is unmarked.
+
+Sign in as the assigned teacher and open **My dashboard** to see the relief duty highlighted in the daily timetable. `GET /api/teacher/today` derives the teacher ID from the session and shows the latest Sri Lankan school day. An admin can open **Reports & AI Insights** and choose a date range that includes the test data. `GET /api/reports` and `GET /api/reports/insights` accept inclusive `from` and `to` values in `YYYY-MM-DD` format for ranges up to 366 days.

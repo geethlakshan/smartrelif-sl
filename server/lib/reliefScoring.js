@@ -1,8 +1,6 @@
 const { Prisma } = require('@prisma/client');
 const { RequestError } = require('./request');
-const { ATTENDANCE_PERIODS, WEEKDAYS, schoolDate, dayRange, weekRange } = require('./schedule');
-
-const WEEKLY_LIMIT = 4;
+const { ATTENDANCE_PERIODS, WEEKDAYS, WEEKLY_RELIEF_CAP, schoolDate, dayRange, weekRange } = require('./schedule');
 
 function availableStaff(db, entry, date, day, week) {
   const weekday = WEEKDAYS[date.getUTCDay()];
@@ -35,7 +33,7 @@ function availableStaff(db, entry, date, day, week) {
     WHERE role.role_name = 'TEACHER'
       AND teacher.user_id <> ${entry.user_id}
       AND COALESCE(attendance.status, 'PRESENT') IN (${Prisma.join(presentStatuses)})
-      AND COALESCE(relief.total, 0) < ${WEEKLY_LIMIT}
+      AND COALESCE(relief.total, 0) < ${WEEKLY_RELIEF_CAP}
       AND NOT COALESCE(relief.booked, FALSE)
       AND NOT EXISTS (
         SELECT 1
@@ -74,7 +72,7 @@ async function rankedCandidates(db, relief) {
       availability: 30,
       subject: teacher.subjects.some((s) => s.subject_id === entry.subject_id) ? 30 : 0,
       grade: teacher.grades_taught.includes(String(entry.class_room.grade)) ? 15 : 0,
-      workload: Math.round(15 * (1 - weeklyReliefs / WEEKLY_LIMIT)),
+      workload: Math.round(15 * (1 - weeklyReliefs / WEEKLY_RELIEF_CAP)),
       specialDuty: specialDuties.has(teacher.user_id) ? 0 : 10,
     };
     const total = Object.values(breakdown).reduce((sum, value) => sum + value, 0);
