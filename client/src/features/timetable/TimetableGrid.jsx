@@ -1,5 +1,5 @@
 import { Fragment } from 'react';
-import { MapPin, RefreshCcwDot, Utensils } from 'lucide-react';
+import { MapPin, Pencil, RefreshCcwDot, Utensils } from 'lucide-react';
 import Avatar from '../../components/ui/Avatar';
 import { INTERVAL, PERIODS, SCHOOL_DAYS, formatTime } from '../../constants/schedule';
 import { classLabel, subjectCode } from '../../utils/timetable';
@@ -74,7 +74,7 @@ function Cell({ entry, relief, lookups, view, highlightText }) {
  * CSS grid is used instead of a <table> because cells need equal-height cards
  * and the interval needs to span all five day columns.
  */
-export default function TimetableGrid({ grid, reliefsBySlot, lookups, view, weekStart, today, highlightText }) {
+export default function TimetableGrid({ grid, reliefsBySlot, lookups, view, weekStart, today, highlightText, onEdit }) {
   return (
     <div className="overflow-x-auto rounded-2xl border border-slate-100 bg-slate-50/60 shadow-sm">
       <div className="grid min-w-[1000px] grid-cols-[150px_repeat(5,minmax(0,1fr))]" role="table" aria-label="Weekly timetable">
@@ -107,8 +107,14 @@ export default function TimetableGrid({ grid, reliefsBySlot, lookups, view, week
                 const isToday = isSameDay(addDays(weekStart, i), today);
                 const entry = grid[day][p.number];
                 return (
-                  <div role="cell" key={day} className={`border-t border-slate-100 p-1.5 ${isToday ? 'bg-primary-50/70' : ''}`}>
+                  <div role="cell" key={day} className={`relative border-t border-slate-100 p-1.5 ${onEdit && entry ? 'pb-9' : ''} ${isToday ? 'bg-primary-50/70' : ''}`}>
                     <Cell entry={entry} relief={entry && reliefsBySlot[`${day}:${p.number}:${entry.entry_id}`]} lookups={lookups} view={view} highlightText={highlightText} />
+                    {onEdit && entry && (
+                      <button type="button" className="no-print absolute bottom-1.5 right-1.5 rounded-md p-1.5 text-slate-600 hover:bg-primary-100"
+                        onClick={() => onEdit(day, p.number, entry)} aria-label={`Edit ${day} period ${p.number}`}>
+                        <Pencil className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    )}
                   </div>
                 );
               })}

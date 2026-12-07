@@ -25,7 +25,7 @@ function toFormValues(teacher) {
  * The parent renders it with key={teacher?.user_id ?? 'new'}, so React gives it
  * fresh state each time it opens for a different teacher.
  */
-export default function TeacherFormModal({ open, onClose, onSave, teacher, subjects, existingTeachers }) {
+export default function TeacherFormModal({ open, onClose, onSave, teacher, subjects, existingTeachers, onRemove }) {
   const isEdit = Boolean(teacher);
   const [values, setValues] = useState(() => toFormValues(teacher));
   const [errors, setErrors] = useState({});
@@ -57,11 +57,13 @@ export default function TeacherFormModal({ open, onClose, onSave, teacher, subje
     <Modal
       open={open}
       onClose={onClose}
+      closeDisabled={saving}
       size="lg"
       title={isEdit ? `Edit ${teacher.full_name}` : 'Add New Teacher'}
       description={isEdit ? 'Update this teacher’s details, subjects and grades.' : 'Create a staff account. The teacher can sign in with this email.'}
       footer={
         <>
+          {onRemove && <Button variant="outline" className="mr-auto text-red-700" onClick={onRemove} disabled={saving}>Delete teacher</Button>}
           <Button variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
           <Button type="submit" form="teacher-form" disabled={saving}>
             {saving ? 'Saving…' : isEdit ? 'Save Changes' : 'Add Teacher'}

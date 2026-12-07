@@ -3,6 +3,7 @@ const { requireInput } = require('./request');
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const SCHOOL_DAYS = WEEKDAYS.slice(1, 6);
 const PERIODS = [1, 2, 3, 4, 5, 6, 7, 8];
+const WEEKLY_RELIEF_CAP = 4;
 const ATTENDANCE_PERIODS = new Map([
   ['PRESENT', []],
   ['ABSENT', PERIODS],
@@ -30,6 +31,14 @@ function schoolDate(instant) {
   return calendarDate(dayFormatter.format(instant));
 }
 
+function lastSchoolDay(instant = new Date()) {
+  const date = schoolDate(instant);
+  while (!SCHOOL_DAYS.includes(WEEKDAYS[date.getUTCDay()])) {
+    date.setUTCDate(date.getUTCDate() - 1);
+  }
+  return date;
+}
+
 function dayRange(date, days = 1) {
   // Include rows already stored at local midnight as well as UTC date-only rows.
   const midnight = (day) => new Date(`${day.toISOString().slice(0, 10)}T00:00:00+05:30`);
@@ -40,4 +49,7 @@ function weekRange(date) {
   return dayRange(addDays(date, -((date.getUTCDay() + 6) % 7)), 7);
 }
 
-module.exports = { SCHOOL_DAYS, WEEKDAYS, PERIODS, ATTENDANCE_PERIODS, calendarDate, schoolDate, dayRange, weekRange };
+module.exports = {
+  SCHOOL_DAYS, WEEKDAYS, PERIODS, WEEKLY_RELIEF_CAP, ATTENDANCE_PERIODS,
+  calendarDate, schoolDate, lastSchoolDay, addDays, dayRange, weekRange,
+};

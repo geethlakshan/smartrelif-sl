@@ -4,7 +4,7 @@ import Button from '../../components/ui/Button';
 import FormField, { inputClass } from '../../components/ui/FormField';
 import { validateSubject } from '../../utils/validation';
 
-export default function SubjectFormModal({ open, onClose, onSave, subject, existingSubjects }) {
+export default function SubjectFormModal({ open, onClose, onSave, subject, existingSubjects, onRemove }) {
   const [values, setValues] = useState({
     subject_name: subject?.subject_name ?? '',
     subject_group: subject?.subject_group ?? '',
@@ -36,9 +36,11 @@ export default function SubjectFormModal({ open, onClose, onSave, subject, exist
     <Modal
       open={open}
       onClose={onClose}
+      closeDisabled={saving}
       title={subject ? `Edit ${subject.subject_name}` : 'Add Subject'}
       footer={
         <>
+          {onRemove && <Button variant="outline" className="mr-auto text-red-700" onClick={onRemove} disabled={saving}>Delete subject</Button>}
           <Button variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
           <Button type="submit" form="subject-form" disabled={saving}>{saving ? 'Saving…' : 'Save Subject'}</Button>
         </>

@@ -30,7 +30,7 @@
 | **Frontend (`/client`)** | React.js (Vite), Tailwind CSS, React Router, Lucide Icons | Vercel |
 | **Backend (`/server`)** | Node.js, Express.js, JWT, bcrypt, Multer (`csv-parser`) | Render.com |
 | **Database & ORM** | PostgreSQL (Supabase) + Prisma ORM | Supabase |
-| **AI Integration** | Google Gemini API (`@google/genai`) | Google AI Studio (Free Tier) |
+| **AI Integration** | Google Gemini API | Google AI Studio (Free Tier) |
 | **Governance & QA** | Jira Scrum Board, GitHub PR Workflow, Postman | Atlassian Cloud |
 
 ---
@@ -49,7 +49,7 @@ smartrelif-sl/
 
 ## Local Setup
 
-**Requirements:** Node.js 18 or newer, a Supabase (PostgreSQL) database.
+**Requirements:** Node.js 22.13 or newer, a Supabase (PostgreSQL) database.
 
 ### 1. Backend (`/server`)
 ```bash
@@ -62,6 +62,7 @@ Copy `server/.env.example` to `server/.env` and fill in:
 | :--- | :--- |
 | `DATABASE_URL`, `DIRECT_URL` | Supabase PostgreSQL connection strings |
 | `JWT_SECRET` | Random string of 32+ characters. The server will not start without it. |
+| `GEMINI_API_KEY` | Optional Google AI Studio key for report insights. The app uses rule-based suggestions when Gemini is unavailable. |
 
 Generate a secret with:
 ```bash
@@ -92,6 +93,7 @@ npm run dev       # http://localhost:5173
 ### 4. Tests
 ```bash
 cd client && npm test       # Vitest unit and component tests
+cd ../server && npm test    # Report aggregation and Gemini integration tests
 ```
 API tests: import `server/tests/SmartRelief-SL.postman_collection.json` into Postman, start the server, then run the collection.
 

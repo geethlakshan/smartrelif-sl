@@ -1,5 +1,4 @@
-const { PrismaClient } = require('@prisma/client');
-const prisma = new PrismaClient();
+const { prisma } = require('../lib/db');
 
 // SRSL-102: GET /api/notifications
 // Fetches relief assignment alerts for the logged-in Teacher (or school-wide alerts for Admin)

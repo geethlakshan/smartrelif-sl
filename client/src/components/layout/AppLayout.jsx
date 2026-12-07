@@ -63,7 +63,7 @@ function PortalLayout({ user }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar schoolDay={lastSchoolDay()} user={user} unreadCount={notifications.unreadCount} onMenu={() => setMenuOpen(true)} />
         <main className="flex-1 px-4 py-6 lg:px-8">
-          <Outlet context={notifications} />
+          <Outlet context={{ ...notifications, user }} />
         </main>
       </div>
     </div>

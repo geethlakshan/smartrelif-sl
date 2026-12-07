@@ -168,7 +168,12 @@ function masterDataHandlers(resource) {
         if (resource === 'teachers' && await db.relief.count({ where: { user_id: id } })) {
           throw new RequestError(409, 'This teacher has relief history and cannot be deleted.');
         }
-        await db[model].delete({ where: { [idField]: id } });
+        try {
+          await db[model].delete({ where: { [idField]: id } });
+        } catch (error) {
+          if (error.code === 'P2003') throw new RequestError(409, 'Existing school records use this item. Remove the references before deleting it.');
+          throw error;
+        }
       });
       res.json({ success: true });
     },
