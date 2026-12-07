@@ -2,6 +2,8 @@ import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 
 import AppLayout from './components/layout/AppLayout';
+import ServerStartup from './components/layout/ServerStartup';
+import { USE_MOCKS } from './services/api';
 import PlaceholderPage from './pages/PlaceholderPage';
 import LoginPage from './pages/LoginPage';
 import CsvUploadPage from './pages/CsvUploadPage';
@@ -19,6 +21,11 @@ import NotificationsPage from './features/notifications/NotificationsPage';
 const ReportsPage = lazy(() => import('./features/reports/ReportsPage'));
 
 export default function App() {
+  const routes = <AppRoutes />;
+  return USE_MOCKS ? routes : <ServerStartup>{routes}</ServerStartup>;
+}
+
+function AppRoutes() {
   return (
     <Routes>
       {/* Public login page */}

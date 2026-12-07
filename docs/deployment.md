@@ -13,7 +13,7 @@ Use the team's Supabase project and confirm the `public` schema matches [schema.
 
 1. Import the same repository and select `client` as Root Directory and Vite as the framework. Use Node 22. The default build command is `npm run build` and the output directory is `dist`.
 2. Set `VITE_API_URL` to the Render origin and `VITE_USE_MOCKS` to `false`. The [Vercel rewrite](../client/vercel.json) supports direct links, including `/login` and `/attendance`.
-3. Sign in as a test admin. Import a valid timetable CSV into free slots, save a test teacher's attendance, open **Relief Assignments**, and confirm a ranked substitute. Refresh to verify the saved assignment.
+3. Open the frontend after the Render service has been idle. The startup skeleton stays visible while the health check wakes the API and shows a retry button if the check times out. Once the sign-in page appears, sign in as a test admin. Import a valid timetable CSV into free slots, save a test teacher's attendance, open **Relief Assignments**, and confirm a ranked substitute. Refresh to verify the saved assignment.
 
 ## API and import behavior
 
