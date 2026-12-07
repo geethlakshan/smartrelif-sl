@@ -101,3 +101,5 @@ API tests: import `server/tests/SmartRelief-SL.postman_collection.json` into Pos
 | `npm run dev` | Start the API |
 | `npm run seed` | Load synthetic demo data (safe to re-run) |
 | `npm run db:clean` | Wipe demo data (keeps admin and roles) |
+
+[Render, Vercel and Supabase deployment](docs/deployment.md)

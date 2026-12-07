@@ -18,6 +18,7 @@
  */
 import { api, USE_MOCKS } from './api';
 import { db, delay, clone } from './mockStore';
+import { toISODate } from '../utils/dates';
 
 export { resetMockDatabase } from './mockStore';
 
@@ -135,10 +136,17 @@ export async function getTimetable() {
   return clone(db().timetable);
 }
 
+export async function uploadTimetable(file) {
+  if (USE_MOCKS) throw new Error('Connect the app to the backend to import a timetable.');
+  const body = new FormData();
+  body.append('file', file);
+  return api.post('/api/timetable/import', body);
+}
+
 /** Relief duties between two dates (inclusive start, exclusive end). */
 export async function getReliefs(from, to) {
   if (!USE_MOCKS) {
-    const qs = new URLSearchParams({ from: from.toISOString(), to: to.toISOString() });
+    const qs = new URLSearchParams({ from: toISODate(from), to: toISODate(to) });
     return (await api.get(`/api/reliefs?${qs}`)).reliefs;
   }
   await delay();

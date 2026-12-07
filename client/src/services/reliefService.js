@@ -8,6 +8,7 @@
  */
 import { api, USE_MOCKS } from './api';
 import { db, delay, clone } from './mockStore';
+import { getMasterData } from './masterDataService';
 import { addDays, dayName, isSameDay, startOfWeek, toISODate } from '../utils/dates';
 import { rankCandidates } from '../utils/reliefScoring';
 
@@ -17,7 +18,7 @@ export async function getReliefDay(date) {
     const iso = toISODate(date);
     const [day, master] = await Promise.all([
       api.get(`/api/relief/pending?date=${iso}`),
-      import('./masterDataService').then((m) => m.getMasterData(startOfWeek(date), addDays(startOfWeek(date), 7))),
+      getMasterData(startOfWeek(date), addDays(startOfWeek(date), 7)),
     ]);
     return { ...master, dayReliefs: day.reliefs, attendances: day.attendances ?? [] };
   }

@@ -1,4 +1,3 @@
-
 import { useRef, useState } from 'react';
 import {
   UploadCloud,
@@ -7,11 +6,13 @@ import {
   CheckCircle,
   AlertCircle,
 } from 'lucide-react';
+import { uploadTimetable } from '../services/masterDataService';
 
-export default function CsvUploadModal({ onClose, onDownloadTemplate }) {
+export default function CsvUploadModal({ onClose, onDownloadTemplate, onImported }) {
   const fileInputRef = useRef(null);
 
   const [file, setFile] = useState(null);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [isDragging, setIsDragging] = useState(false);
 
@@ -40,6 +41,19 @@ export default function CsvUploadModal({ onClose, onDownloadTemplate }) {
     selectFile(event.dataTransfer.files?.[0]);
   }
 
+  async function submit() {
+    setError('');
+    setUploading(true);
+    try {
+      const result = await uploadTimetable(file);
+      onImported(result.imported);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setUploading(false);
+    }
+  }
+
   function formatFileSize(bytes) {
     return `${(bytes / 1024).toFixed(1)} KB`;
   }
@@ -47,7 +61,7 @@ export default function CsvUploadModal({ onClose, onDownloadTemplate }) {
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-      onClick={onClose}
+      onClick={uploading ? undefined : onClose}
     >
       <div
         role="dialog"
@@ -188,11 +202,11 @@ export default function CsvUploadModal({ onClose, onDownloadTemplate }) {
 
             <button
               type="button"
-              disabled={!file}
-              title="Import will be connected when the backend API is ready"
+              disabled={!file || uploading}
+              onClick={submit}
               className="rounded-lg bg-primary-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Upload CSV
+              {uploading ? 'Uploading…' : 'Upload CSV'}
             </button>
           </div>
         </div>

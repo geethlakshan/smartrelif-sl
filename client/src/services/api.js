@@ -22,7 +22,7 @@ export class ApiError extends Error {
   }
 }
 
-function getToken() {
+export function getToken() {
   try {
     return localStorage.getItem(TOKEN_STORAGE_KEY);
   } catch {
@@ -32,7 +32,8 @@ function getToken() {
 
 export async function request(path, { method = 'GET', body, signal } = {}) {
   const headers = { Accept: 'application/json' };
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const multipart = body instanceof FormData;
+  if (body !== undefined && !multipart) headers['Content-Type'] = 'application/json';
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
 
@@ -41,7 +42,7 @@ export async function request(path, { method = 'GET', body, signal } = {}) {
     response = await fetch(`${BASE_URL}${path}`, {
       method,
       headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: multipart || body === undefined ? body : JSON.stringify(body),
       signal,
     });
   } catch (err) {
