@@ -20,7 +20,7 @@ export default function App() {
       <Route element={<AppLayout />}>
 
         {/* IMPORTANT: Opening the website now shows Login */}
-        <Route index element={<Navigate to="/registry/teachers" replace />} />
+        <Route index element={<Navigate to="/login" replace />} />
 
         {/* Admin workspace */}
         <Route
