@@ -30,11 +30,11 @@ export function getToken() {
   }
 }
 
-export async function request(path, { method = 'GET', body, signal } = {}) {
+export async function request(path, { method = 'GET', body, signal, authenticated = true, cache } = {}) {
   const headers = { Accept: 'application/json' };
   const multipart = body instanceof FormData;
   if (body !== undefined && !multipart) headers['Content-Type'] = 'application/json';
-  const token = getToken();
+  const token = authenticated ? getToken() : null;
   if (token) headers.Authorization = `Bearer ${token}`;
 
   let response;
@@ -44,6 +44,7 @@ export async function request(path, { method = 'GET', body, signal } = {}) {
       headers,
       body: multipart || body === undefined ? body : JSON.stringify(body),
       signal,
+      cache,
     });
   } catch (err) {
     if (err.name === 'AbortError') throw err;
@@ -55,7 +56,7 @@ export async function request(path, { method = 'GET', body, signal } = {}) {
 
   // The backend wraps every reply as { success, message, ... } (see authController.js).
   if (!response.ok || data.success === false) {
-    if (response.status === 401) {
+    if (authenticated && response.status === 401) {
       // Let the app shell send the user back to the login page.
       window.dispatchEvent(new CustomEvent('srsl:unauthorized'));
     }

@@ -1,62 +1,86 @@
+const { Prisma } = require('@prisma/client');
 const { RequestError } = require('./request');
 const { ATTENDANCE_PERIODS, WEEKDAYS, schoolDate, dayRange, weekRange } = require('./schedule');
 
 const WEEKLY_LIMIT = 4;
+
+function availableStaff(db, entry, date, day, week) {
+  const weekday = WEEKDAYS[date.getUTCDay()];
+  const presentStatuses = [...ATTENDANCE_PERIODS.entries()]
+    .filter(([, periods]) => !periods.includes(entry.period))
+    .map(([status]) => status);
+
+  // Apply eligibility in PostgreSQL before loading the teachers' subject details.
+  // An unmarked teacher is treated as present. Later marks win if legacy rows overlap.
+  return db.$queryRaw`
+    WITH latest_attendance AS (
+      SELECT DISTINCT ON (user_id) user_id, status
+      FROM "Attendance"
+      WHERE date >= ${day.gte} AND date < ${day.lt}
+      ORDER BY user_id, date DESC, attendance_id DESC
+    ),
+    weekly_assignments AS (
+      SELECT user_id, COUNT(*)::integer AS total,
+             BOOL_OR(period = ${entry.period} AND date >= ${day.gte} AND date < ${day.lt}) AS booked
+      FROM "Relief"
+      WHERE status = 'ASSIGNED' AND user_id IS NOT NULL
+        AND date >= ${week.gte} AND date < ${week.lt}
+      GROUP BY user_id
+    )
+    SELECT teacher.user_id, COALESCE(relief.total, 0) AS "weeklyReliefs"
+    FROM "User" AS teacher
+    JOIN "Role" AS role ON role.role_id = teacher.role_id
+    LEFT JOIN latest_attendance AS attendance ON attendance.user_id = teacher.user_id
+    LEFT JOIN weekly_assignments AS relief ON relief.user_id = teacher.user_id
+    WHERE role.role_name = 'TEACHER'
+      AND teacher.user_id <> ${entry.user_id}
+      AND COALESCE(attendance.status, 'PRESENT') IN (${Prisma.join(presentStatuses)})
+      AND COALESCE(relief.total, 0) < ${WEEKLY_LIMIT}
+      AND NOT COALESCE(relief.booked, FALSE)
+      AND NOT EXISTS (
+        SELECT 1
+        FROM "Timetable" AS lesson
+        WHERE lesson.user_id = teacher.user_id
+          AND lesson.day_of_week = ${weekday}
+          AND lesson.period = ${entry.period}
+      )
+  `;
+}
 
 async function rankedCandidates(db, relief) {
   const entry = relief.timetable;
   const date = schoolDate(relief.date);
   const day = dayRange(date);
   const week = weekRange(date);
-  const [teachers, lessons, attendances, assignments, duties] = await Promise.all([
+  const available = await availableStaff(db, entry, date, day, week);
+  if (!available.length) return [];
+
+  const load = new Map(available.map(({ user_id, weeklyReliefs }) => [user_id, weeklyReliefs]));
+  const ids = [...load.keys()];
+  const [teachers, duties] = await Promise.all([
     db.user.findMany({
-      where: { role: { role_name: 'TEACHER' }, user_id: { not: entry.user_id } },
+      where: { user_id: { in: ids } },
       select: { user_id: true, full_name: true, grades_taught: true, subjects: true },
     }),
-    db.timetable.findMany({
-      where: { day_of_week: WEEKDAYS[date.getUTCDay()], period: entry.period },
-      select: { user_id: true },
-    }),
-    db.attendance.findMany({
-      where: { date: day },
-      orderBy: [{ date: 'asc' }, { attendance_id: 'asc' }],
-      select: { user_id: true, status: true },
-    }),
-    db.relief.findMany({
-      where: { date: week, status: 'ASSIGNED', user_id: { not: null } },
-      select: { user_id: true, date: true, period: true },
-    }),
     db.specialDuty.findMany({
-      where: { date: day, period: entry.period },
+      where: { date: day, period: entry.period, user_id: { in: ids } },
       select: { user_id: true },
     }),
   ]);
-  const statuses = new Map(attendances.map((row) => [row.user_id, row.status]));
-  const busy = new Set(lessons.map((row) => row.user_id));
   const specialDuties = new Set(duties.map((row) => row.user_id));
-  const load = new Map();
-  for (const assignment of assignments) {
-    load.set(assignment.user_id, (load.get(assignment.user_id) ?? 0) + 1);
-    if (assignment.period === entry.period && assignment.date >= day.gte && assignment.date < day.lt) {
-      busy.add(assignment.user_id);
-    }
-  }
-  const eligible = [];
-  for (const teacher of teachers) {
-    const id = teacher.user_id;
-    const weeklyReliefs = load.get(id) ?? 0;
-    const missed = ATTENDANCE_PERIODS.get(statuses.get(id) ?? 'PRESENT');
-    if (!missed || missed.includes(entry.period) || busy.has(id) || weeklyReliefs >= WEEKLY_LIMIT) continue;
+  const eligible = teachers.map((teacher) => {
+    const weeklyReliefs = load.get(teacher.user_id);
     const breakdown = {
       availability: 30,
       subject: teacher.subjects.some((s) => s.subject_id === entry.subject_id) ? 30 : 0,
       grade: teacher.grades_taught.includes(String(entry.class_room.grade)) ? 15 : 0,
       workload: Math.round(15 * (1 - weeklyReliefs / WEEKLY_LIMIT)),
-      specialDuty: specialDuties.has(id) ? 0 : 10,
+      specialDuty: specialDuties.has(teacher.user_id) ? 0 : 10,
     };
     const total = Object.values(breakdown).reduce((sum, value) => sum + value, 0);
-    eligible.push({ teacher, total, breakdown, weeklyReliefs });
-  }
+    return { teacher, total, breakdown, weeklyReliefs };
+  });
+
   return eligible.sort((a, b) =>
     b.total - a.total || a.weeklyReliefs - b.weeklyReliefs
     || a.teacher.full_name.localeCompare(b.teacher.full_name) || a.teacher.user_id - b.teacher.user_id);
