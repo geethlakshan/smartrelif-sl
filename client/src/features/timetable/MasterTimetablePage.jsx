@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Download, FileDown, Printer, ShieldCheck, ShieldAlert, Upload, CalendarDays } from 'lucide-react';
 import PageHeader from '../../components/layout/PageHeader';
 import Button from '../../components/ui/Button';
@@ -24,6 +24,8 @@ import CsvUploadModal from '../../pages/CsvUploadModal';
 export default function MasterTimetablePage() {
   const [params, setParams] = useSearchParams();
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
+  const location = useLocation();
+  const [importedCount, setImportedCount] = useState(() => location.state?.imported ?? null);
   const [filter, setFilter] = useState('');
   const highlightText = useDebounce(filter.trim().toLowerCase());
 
@@ -110,11 +112,20 @@ export default function MasterTimetablePage() {
           </>
         }
       />
-      /* Upload CSV Modal */
-            {isUploadModalOpen && (
+      {importedCount !== null && (
+        <p role="status" className="mb-4 rounded-xl bg-green-50 p-3 text-sm text-green-800">
+          Imported {importedCount} timetable {importedCount === 1 ? 'lesson' : 'lessons'}.
+        </p>
+      )}
+      {isUploadModalOpen && (
         <CsvUploadModal
           onClose={() => setIsUploadModalOpen(false)}
           onDownloadTemplate={downloadTemplate}
+          onImported={(count) => {
+            setImportedCount(count);
+            setIsUploadModalOpen(false);
+            reload();
+          }}
         />
       )}
 

@@ -3,7 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 
 import AppLayout from './components/layout/AppLayout';
 import PlaceholderPage from './pages/PlaceholderPage';
-import LoginPlaceholder from './pages/LoginPlaceholder';
+import LoginPage from './pages/LoginPage';
 import CsvUploadPage from './pages/CsvUploadPage';
 
 import SchoolDataManagementPage from './features/master-data/SchoolDataManagementPage';
@@ -22,9 +22,8 @@ export default function App() {
   return (
     <Routes>
       {/* Public login page */}
-      <Route path="/login" element={<LoginPlaceholder />} />
+      <Route path="/login" element={<LoginPage />} />
 
-      {/* Protected application area — authentication guard will be added next */}
       <Route element={<AppLayout />}>
         <Route index element={<Navigate to="/dashboard" replace />} />
         <Route path="dashboard" element={<DashboardPage />} />
@@ -32,6 +31,7 @@ export default function App() {
         <Route path="teacher/today" element={<PlaceholderPage title="Teacher Dashboard" />} />
         <Route path="attendance" element={<DailyAttendancePage />} />
         <Route path="relief" element={<ReliefAssignmentsPage />} />
+        <Route path="timetable" element={<MasterTimetablePage />} />
         <Route path="notifications" element={<NotificationsPage />} />
 
         <Route path="registry" element={<Navigate to="/registry/teachers" replace />} />

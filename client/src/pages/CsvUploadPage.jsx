@@ -1,4 +1,3 @@
-
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -10,12 +9,14 @@ import {
   ArrowLeft,
 } from 'lucide-react';
 import PageHeader from '../components/layout/PageHeader';
+import { uploadTimetable } from '../services/masterDataService';
 
 export default function CsvUploadPage() {
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
 
   const [file, setFile] = useState(null);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [isDragging, setIsDragging] = useState(false);
 
@@ -50,6 +51,19 @@ export default function CsvUploadPage() {
   function removeFile() {
     setFile(null);
     setError('');
+  }
+
+  async function submit() {
+    setError('');
+    setUploading(true);
+    try {
+      const result = await uploadTimetable(file);
+      navigate('/timetable', { state: { imported: result.imported } });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setUploading(false);
+    }
   }
 
   function formatFileSize(bytes) {
@@ -179,11 +193,11 @@ export default function CsvUploadPage() {
 
             <button
               type="button"
-              disabled={!file}
+              disabled={!file || uploading}
+              onClick={submit}
               className="rounded-lg bg-primary-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
-              title="CSV processing will be implemented in a later task"
             >
-              Upload CSV
+              {uploading ? 'Uploading…' : 'Upload CSV'}
             </button>
           </div>
         </div>

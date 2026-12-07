@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard, CalendarCheck, RefreshCcwDot, CalendarDays, Contact, BookOpen, DoorOpen,
-  BarChart3, SlidersHorizontal, LogOut, BadgeCheck,
+  BarChart3, SlidersHorizontal, LogOut, BadgeCheck, Bell,
 } from 'lucide-react';
 
 // One list drives the whole menu, so adding a screen is a one-line change.
@@ -10,6 +10,10 @@ const MAIN_NAV = [
   { to: '/attendance', label: 'Daily Attendance', icon: CalendarCheck },
   { to: '/relief', label: 'Relief Assignments', icon: RefreshCcwDot },
   { to: '/timetable', label: 'Master Timetable', icon: CalendarDays },
+];
+const TEACHER_NAV = [
+  { to: '/teacher/today', label: 'My Dashboard', icon: LayoutDashboard },
+  { to: '/notifications', label: 'Notifications', icon: Bell },
 ];
 const REGISTRY_NAV = [
   { to: '/registry/teachers', label: 'Teachers Registry', icon: Contact },
@@ -62,11 +66,17 @@ export default function Sidebar({ user, open, onNavigate, onLogout }) {
       </div>
 
       <nav className="flex-1 space-y-1 overflow-y-auto px-4">
-        {MAIN_NAV.map((item) => <NavItem key={item.to} {...item} onNavigate={onNavigate} />)}
-        <p className="px-3 pb-1 pt-5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">School Registry</p>
-        {REGISTRY_NAV.map((item) => <NavItem key={item.to} {...item} small onNavigate={onNavigate} />)}
-        <div className="pt-4" />
-        {FOOTER_NAV.map((item) => <NavItem key={item.to} {...item} onNavigate={onNavigate} />)}
+        {(user.role === 'ADMIN' ? MAIN_NAV : TEACHER_NAV).map((item) => (
+          <NavItem key={item.to} {...item} onNavigate={onNavigate} />
+        ))}
+        {user.role === 'ADMIN' && (
+          <>
+            <p className="px-3 pb-1 pt-5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">School Registry</p>
+            {REGISTRY_NAV.map((item) => <NavItem key={item.to} {...item} small onNavigate={onNavigate} />)}
+            <div className="pt-4" />
+            {FOOTER_NAV.map((item) => <NavItem key={item.to} {...item} onNavigate={onNavigate} />)}
+          </>
+        )}
       </nav>
 
       <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50 px-5 py-4">
