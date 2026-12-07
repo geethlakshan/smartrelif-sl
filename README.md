@@ -4,6 +4,12 @@
 
 ---
 
+## Live Demo
+
+- [SmartRelief SL frontend](https://smartrelif-sl-d82m.vercel.app)
+- [Backend health check](https://smartrelief-sl-api.onrender.com/api/health)
+
+
 ## Project Overview
 **SmartRelief SL** is a localized, web-based administrative and decision-support tool designed for Sri Lankan government schools. It digitizes the standard 8-period school timetable, automates daily teacher attendance tracking, immediately detects unattended classes when a teacher is absent or on half-day leave, and ranks available replacement teachers using a 5-factor weighted heuristic algorithm.
 
