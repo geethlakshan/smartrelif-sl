@@ -118,6 +118,12 @@ export default function StaffInspector({ teacher, timetable, reliefs, classes, s
 
       <div className="mt-5 space-y-2">
         <Link
+          to={`/registry/teachers/${teacher.user_id}/workload`}
+          className="flex w-full items-center justify-center gap-2 rounded-lg border border-primary-200 bg-primary-50/60 px-4 py-2 text-sm font-semibold text-primary-700 hover:bg-primary-50"
+        >
+          View Full Workload &amp; Weekly Matrix
+        </Link>
+        <Link
           to={`/relief?teacherId=${teacher.user_id}`}
           className={`flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold ${
             teacher.reliefLevel === 'at-cap' ? 'pointer-events-none bg-slate-200 text-slate-500' : 'bg-primary-600 text-white hover:bg-primary-700'
