@@ -1,5 +1,6 @@
 
 import { useMemo, useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import { PERIODS, RELIEF_WEEKLY_CAP } from '../../constants/schedule';
 import { useReliefDay } from './useReliefDay';
 import WorkloadBar from '../../components/ui/WorkloadBar';
@@ -29,13 +30,8 @@ export default function TeacherTimelinePage() {
   const { data, items, loading, error, date } = useReliefDay();
   const [activeTab, setActiveTab] = useState('today');
 
-  const user = useMemo(() => {
-    try {
-      return JSON.parse(localStorage.getItem('srsl_user') || '{}');
-    } catch {
-      return {};
-    }
-  }, []);
+  // Signed-in user comes from AppLayout (loaded from /api/auth/me).
+  const { user = {} } = useOutletContext() ?? {};
 
   const userId = user.user_id ?? user.userId ?? user.id;
 
