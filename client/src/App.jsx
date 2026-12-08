@@ -6,6 +6,7 @@ import AppLayout from './components/layout/AppLayout';
 import PlaceholderPage from './pages/PlaceholderPage';
 import LoginPlaceholder from './pages/LoginPlaceholder';
 import CsvUploadPage from './pages/CsvUploadPage';
+import TeacherTimelinePage from './features/relief/TeacherTimelinePage';
 
 import SchoolDataManagementPage from './features/master-data/SchoolDataManagementPage';
 import MasterTimetablePage from './features/timetable/MasterTimetablePage';
@@ -40,7 +41,7 @@ export default function App() {
 
         <Route
           path="teacher/today"
-          element={<PlaceholderPage title="Teacher Dashboard" />}
+          element={<TeacherTimelinePage />}
         />
 
         {/* Other project pages */}
