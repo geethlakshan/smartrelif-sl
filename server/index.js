@@ -3,10 +3,12 @@ const express = require('express');
 const cors = require('cors');
 const authRoutes = require('./routes/authRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
+const scheduleRoutes = require('./routes/scheduleRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+app.use('/api/schedule', scheduleRoutes);
 app.use(cors());
 app.use(express.json());
 
