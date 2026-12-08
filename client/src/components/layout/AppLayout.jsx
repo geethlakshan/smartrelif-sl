@@ -40,7 +40,7 @@ export default function AppLayout() {
   if (session.error) return <ErrorState error={session.error} onRetry={session.reload} />;
   const user = session.data;
   if (!user) return <Navigate to="/login" replace />;
-  if (user.role === 'TEACHER' && !['/teacher/today', '/notifications'].includes(pathname.replace(/\/$/, ''))) {
+  if (user.role === 'TEACHER' && !['/teacher/today', '/teacher/timeline', '/notifications'].includes(pathname.replace(/\/$/, ''))) {
     return <Navigate to="/teacher/today" replace />;
   }
   return <PortalLayout user={user} />;

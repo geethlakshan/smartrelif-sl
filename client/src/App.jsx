@@ -7,6 +7,7 @@ import { USE_MOCKS } from './services/api';
 import PlaceholderPage from './pages/PlaceholderPage';
 import LoginPage from './pages/LoginPage';
 import CsvUploadPage from './pages/CsvUploadPage';
+import TeacherTimelinePage from './features/relief/TeacherTimelinePage';
 
 import SchoolDataManagementPage from './features/master-data/SchoolDataManagementPage';
 import MasterTimetablePage from './features/timetable/MasterTimetablePage';
@@ -37,6 +38,7 @@ function AppRoutes() {
         <Route path="dashboard" element={<DashboardPage />} />
         <Route path="admin/dashboard" element={<Navigate to="/dashboard" replace />} />
         <Route path="teacher/today" element={<TeacherDashboard />} />
+        <Route path="teacher/timeline" element={<TeacherTimelinePage />} />
         <Route path="attendance" element={<DailyAttendancePage />} />
         <Route path="relief" element={<ReliefAssignmentsPage />} />
         <Route path="timetable" element={<MasterTimetablePage />} />

@@ -21,5 +21,6 @@ export default defineConfig({
     globals: true,
     setupFiles: './src/test/setup.js',
     css: false,
+    env: { VITE_USE_MOCKS: 'true' },
   },
 });

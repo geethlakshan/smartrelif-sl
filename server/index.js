@@ -3,6 +3,7 @@ const express = require('express');
 const cors = require('cors');
 const authRoutes = require('./routes/authRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
+const scheduleRoutes = require('./routes/scheduleRoutes');
 const reliefRoutes = require('./routes/reliefRoutes');
 const attendanceRoutes = require('./routes/attendanceRoutes');
 const masterDataRoutes = require('./routes/masterDataRoutes');
@@ -29,6 +30,7 @@ app.get('/api/health', (req, res) => {
 // Mount API Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/schedule', scheduleRoutes);
 app.use('/api/attendance', attendanceRoutes);
 app.use('/api/teacher', teacherRoutes);
 app.use('/api/reports', reportRoutes);
