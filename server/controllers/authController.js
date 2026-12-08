@@ -1,16 +1,15 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const { PrismaClient } = require('@prisma/client');
-
-const prisma = new PrismaClient();
-const JWT_SECRET = process.env.JWT_SECRET || 'smartrelief-sl-super-secret-jwt-key-2026';
+const { prisma } = require('../lib/db');
+// Secret and lifetime come from the shared config
+const { JWT_SECRET, JWT_EXPIRES_IN } = require('../config/jwt');
 
 // SRSL-26: POST /api/auth/login
 const login = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password } = req.body ?? {};
 
-    if (!email || !password) {
+    if (typeof email !== 'string' || !email.trim() || typeof password !== 'string' || !password) {
       return res.status(400).json({
         success: false,
         message: 'Email and password are required.'
@@ -47,7 +46,8 @@ const login = async (req, res) => {
       role: user.role.role_name
     };
 
-    const token = jwt.sign(tokenPayload, JWT_SECRET, { expiresIn: '12h' });
+    // Sign with the shared secret; lifetime is defined in config/jwt.js
+    const token = jwt.sign(tokenPayload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
 
     return res.status(200).json({
       success: true,

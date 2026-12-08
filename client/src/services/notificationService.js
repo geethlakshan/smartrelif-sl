@@ -22,7 +22,7 @@ const SAMPLE_NOTIFICATIONS = [
   {
     notificationId: 'mock-102',
     type: 'RELIEF_ASSIGNMENT',
-    status: 'CONFIRMED',
+    status: 'ASSIGNED',
     date: new Date(Date.now() - 86400000).toISOString(),
     period: 5,
     className: 'Grade 8A',

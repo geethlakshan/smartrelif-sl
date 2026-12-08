@@ -44,9 +44,8 @@ src/
 
 ## For teammates
 
-- **Login (SRSL-29/31):** replace `src/pages/LoginPlaceholder.jsx`. After a successful
-  login call `localStorage.setItem(TOKEN_STORAGE_KEY, token)` (from `services/api.js`);
-  every API request then sends `Authorization: Bearer <token>`.
+- **Login (SRSL-29/31):** in real API mode, `src/pages/LoginPage.jsx` signs in against
+  Express and saves the token for authenticated requests through `services/api.js`.
 - **New screens:** swap the matching `PlaceholderPage` route in `src/App.jsx`.
-- **CSV import (SRSL-42):** route `/registry/import` is reserved; the registry and
-  timetable "Import/Upload CSV" buttons already link to it.
+- **CSV import (SRSL-39/42):** upload from the timetable modal or `/registry/import`.
+  Download the import template from Master Timetable.

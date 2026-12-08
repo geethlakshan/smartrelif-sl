@@ -5,7 +5,7 @@ import FormField, { inputClass } from '../../components/ui/FormField';
 import { GRADES } from '../../constants/schedule';
 import { validateClass } from '../../utils/validation';
 
-export default function ClassFormModal({ open, onClose, onSave, cls, existingClasses }) {
+export default function ClassFormModal({ open, onClose, onSave, cls, existingClasses, onRemove }) {
   const [values, setValues] = useState({ grade: cls?.grade ?? 6, section: cls?.section ?? '' });
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
@@ -32,9 +32,11 @@ export default function ClassFormModal({ open, onClose, onSave, cls, existingCla
     <Modal
       open={open}
       onClose={onClose}
+      closeDisabled={saving}
       title={cls ? `Edit Grade ${cls.grade}-${cls.section}` : 'Add Class Section'}
       footer={
         <>
+          {onRemove && <Button variant="outline" className="mr-auto text-red-700" onClick={onRemove} disabled={saving}>Delete class</Button>}
           <Button variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
           <Button type="submit" form="class-form" disabled={saving}>{saving ? 'Saving…' : 'Save Class'}</Button>
         </>

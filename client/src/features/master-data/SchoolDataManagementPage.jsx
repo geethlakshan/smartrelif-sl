@@ -7,9 +7,10 @@ import PageHeader from '../../components/layout/PageHeader';
 import Button from '../../components/ui/Button';
 import StatCard from '../../components/ui/StatCard';
 import { ErrorState, LoadingState } from '../../components/ui/States';
+import DeleteRecordDialog from '../../components/ui/DeleteRecordDialog';
 import { useAsync } from '../../hooks/useAsync';
 import {
-  createTeacher, getMasterData, saveClass, saveSubject, updateTeacher,
+  createTeacher, getMasterData, removeMasterRecord, saveClass, saveSubject, updateTeacher,
 } from '../../services/masterDataService';
 import { addDays, lastSchoolDay, startOfWeek, toISODate } from '../../utils/dates';
 import { enrichTeacher, registrySummary } from '../../utils/teacherStats';
@@ -63,6 +64,13 @@ export default function SchoolDataManagementPage() {
 
   const inspect = useCallback((id) => setSearchParams(id ? { teacher: String(id) } : {}), [setSearchParams]);
   const closeModal = useCallback(() => setModal(null), []);
+  const confirmDelete = () => setModal((current) => ({ ...current, confirmDelete: true }));
+  const selectedItem = modal?.item;
+  const deletion = modal?.confirmDelete && {
+    teacher: { resource: 'teachers', id: selectedItem.user_id, label: selectedItem.full_name },
+    subject: { resource: 'subjects', id: selectedItem.subject_id, label: selectedItem.subject_name },
+    class: { resource: 'classes', id: selectedItem.class_id, label: `Grade ${selectedItem.grade}-${selectedItem.section}` },
+  }[modal.type];
 
   if (!TABS.some((t) => t.id === tab)) return <Navigate to="/registry/teachers" replace />;
 
@@ -206,18 +214,23 @@ export default function SchoolDataManagementPage() {
       )}
 
       {/* key= forces a fresh form each time it opens for a different row */}
-      {modal?.type === 'teacher' && (
+      {modal?.type === 'teacher' && !deletion && (
         <TeacherFormModal key={modal.item?.user_id ?? 'new'} open onClose={closeModal} onSave={saveTeacher}
-          teacher={modal.item} subjects={data.subjects} existingTeachers={data.teachers} />
+          teacher={modal.item} subjects={data.subjects} existingTeachers={data.teachers} onRemove={modal.item && confirmDelete} />
       )}
-      {modal?.type === 'subject' && (
+      {modal?.type === 'subject' && !deletion && (
         <SubjectFormModal key={modal.item?.subject_id ?? 'new'} open onClose={closeModal} onSave={saveSubjectRow}
-          subject={modal.item} existingSubjects={data.subjects} />
+          subject={modal.item} existingSubjects={data.subjects} onRemove={modal.item && confirmDelete} />
       )}
-      {modal?.type === 'class' && (
+      {modal?.type === 'class' && !deletion && (
         <ClassFormModal key={modal.item?.class_id ?? 'new'} open onClose={closeModal} onSave={saveClassRow}
-          cls={modal.item} existingClasses={data.classes} />
+          cls={modal.item} existingClasses={data.classes} onRemove={modal.item && confirmDelete} />
       )}
+      {deletion && <DeleteRecordDialog label={deletion.label} onClose={closeModal} onDelete={async () => {
+        await removeMasterRecord(deletion.resource, deletion.id);
+        if (deletion.resource === 'teachers' && selectedId === deletion.id) inspect(null);
+        reload();
+      }} />}
     </div>
   );
 }

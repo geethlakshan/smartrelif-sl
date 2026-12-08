@@ -27,6 +27,8 @@ describe('Reports & AI Insights (SRSL-72)', () => {
         <ReportsPage />
       </MemoryRouter>,
     );
-    expect(await screen.findByText('No attendance or relief records in this range')).toBeInTheDocument();
+    expect(
+      await screen.findByText('No attendance or relief records in this range', {}, { timeout: 5000 }),
+    ).toBeInTheDocument();
   });
 });

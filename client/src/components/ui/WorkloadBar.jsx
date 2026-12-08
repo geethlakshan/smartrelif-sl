@@ -28,7 +28,8 @@ export default function WorkloadBar({ count, cap = RELIEF_WEEKLY_CAP, compact = 
         aria-label="Weekly relief duties"
         aria-valuemin={0}
         aria-valuemax={cap}
-        aria-valuenow={count}
+        aria-valuenow={Math.min(cap, count)}
+        aria-valuetext={`${count} of ${cap} duties`}
       >
         <div className={`h-full rounded-full ${BAR[level]}`} style={{ width: `${pct}%` }} />
       </div>
