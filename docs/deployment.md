@@ -8,7 +8,7 @@ Use the team's Supabase project and confirm the `public` schema matches [schema.
 2. Enter the team's `DATABASE_URL` and `DIRECT_URL` from Supabase. An IPv4-compatible Session pooler URI (port 5432) works for both values for a long-running Express service. Store the values in Render's environment settings.
 3. Set `CLIENT_ORIGINS` to the Vercel origin. Use comma-separated origins if you also want to allow a team preview. Enter the frontend origin when it is known.
 4. After deploying, open `https://YOUR-API.onrender.com/api/health`. Use an existing team test account to verify `POST /api/auth/login` and a protected API such as `GET /api/teachers`.
-5. To enable Gemini insights, add `GEMINI_API_KEY` to the Render service's environment. Set `GEMINI_MODEL` if your account uses a different model. The API sends aggregate counts and weekday patterns to Gemini. The Reports page labels the insights source and shows rule-based suggestions when Gemini is unavailable.
+5. To enable Gemini insights, add `GEMINI_API_KEY` to the Render service's environment. Set `GEMINI_MODEL` if your account uses a different model. The Node.js SDK sends an allowlisted JSON summary of aggregate counts, weekday patterns, and workload to Gemini. Teacher records, names, emails, IDs, class and subject labels, and specific dates stay on the server. The Reports page labels the insights source and shows rule-based suggestions when Gemini is unavailable.
 
 ## Vercel frontend
 

@@ -26,7 +26,7 @@
   - **Weekly relief workload equity:** +15%
   - **No conflicting special duties:** +10%
 - **FR-08 Teacher Mobile Dashboard:** Responsive vertical 8-period timeline highlighting assigned relief duties and weekly workload quotas.
-- **FR-09 Generative AI Absence Insights:** Integrates the **Google Gemini API** to analyze anonymized monthly attendance JSON logs and recommend timetable optimizations.
+- **FR-09 Generative AI Absence Insights:** Uses the **Google Gemini API** to analyze anonymized attendance and relief summaries and recommend timetable adjustments.
 
 ---
 
@@ -36,7 +36,7 @@
 | **Frontend (`/client`)** | React.js (Vite), Tailwind CSS, React Router, Lucide Icons | Vercel |
 | **Backend (`/server`)** | Node.js, Express.js, JWT, bcrypt, Multer (`csv-parser`) | Render.com |
 | **Database & ORM** | PostgreSQL (Supabase) + Prisma ORM | Supabase |
-| **AI Integration** | Google Gemini API | Google AI Studio (Free Tier) |
+| **AI Integration** | Google Gemini Node.js SDK (`@google/genai`) | Google AI Studio (Free Tier) |
 | **Governance & QA** | Jira Scrum Board, GitHub PR Workflow, Postman | Atlassian Cloud |
 
 ---
