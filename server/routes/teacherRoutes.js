@@ -1,7 +1,6 @@
 const { Router } = require('express');
-const { verifyToken } = require('../middleware/authMiddleware');
+const { verifyToken, verifyTeacher } = require('../middleware/authMiddleware');
 const { prisma } = require('../lib/db');
-const { RequestError } = require('../lib/request');
 const {
   WEEKDAYS, WEEKLY_RELIEF_CAP, ATTENDANCE_PERIODS, lastSchoolDay, dayRange, weekRange,
 } = require('../lib/schedule');
@@ -13,9 +12,7 @@ const lessonFields = {
   class_room: { select: { grade: true, section: true } },
 };
 
-router.get('/today', verifyToken, async (req, res) => {
-  if (req.user.role !== 'TEACHER') throw new RequestError(403, 'Teacher privileges required.');
-
+router.get('/today', verifyToken, verifyTeacher, async (req, res) => {
   const user_id = req.user.userId;
   const date = lastSchoolDay();
   const day = dayRange(date);
@@ -33,7 +30,10 @@ router.get('/today', verifyToken, async (req, res) => {
     }),
     prisma.relief.findMany({
       where: { ...assigned, date: day },
-      select: { relief_id: true, period: true, timetable: { select: lessonFields } },
+      select: {
+        relief_id: true, period: true, timetable: { select: lessonFields },
+        responses: { where: { teacher_id: user_id, decision: 'ACCEPTED' }, select: { decision: true } },
+      },
       orderBy: [{ period: 'asc' }, { relief_id: 'asc' }],
     }),
     prisma.relief.count({ where: { ...assigned, date: weekRange(date) } }),
@@ -45,7 +45,9 @@ router.get('/today', verifyToken, async (req, res) => {
     attendanceStatus,
     unavailablePeriods: ATTENDANCE_PERIODS.get(attendanceStatus) ?? [],
     lessons,
-    reliefs,
+    reliefs: reliefs.map(({ responses, ...relief }) => ({
+      ...relief, responseStatus: responses[0]?.decision ?? 'AWAITING_RESPONSE',
+    })),
     weeklyReliefs,
     weeklyCap: WEEKLY_RELIEF_CAP,
   } });

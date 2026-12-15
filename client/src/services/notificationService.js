@@ -36,9 +36,11 @@ const SAMPLE_NOTIFICATIONS = [
   },
 ];
 
-export function getReadNotificationIds() {
+const readKey = (userId) => userId == null ? READ_STORAGE_KEY : `${READ_STORAGE_KEY}:${userId}`;
+
+export function getReadNotificationIds(userId) {
   try {
-    const raw = localStorage.getItem(READ_STORAGE_KEY);
+    const raw = localStorage.getItem(readKey(userId));
     const parsed = raw ? JSON.parse(raw) : [];
     return new Set(Array.isArray(parsed) ? parsed : []);
   } catch {
@@ -46,22 +48,15 @@ export function getReadNotificationIds() {
   }
 }
 
-export function markNotificationRead(id) {
-  const readSet = getReadNotificationIds();
-  readSet.add(String(id));
-  try {
-    localStorage.setItem(READ_STORAGE_KEY, JSON.stringify([...readSet]));
-  } catch {
-    // Ignore storage quota / privacy mode errors
-  }
-  return readSet;
+export function markNotificationRead(id, userId) {
+  return markAllNotificationsRead([id], userId);
 }
 
-export function markAllNotificationsRead(ids = []) {
-  const readSet = getReadNotificationIds();
+export function markAllNotificationsRead(ids = [], userId) {
+  const readSet = getReadNotificationIds(userId);
   ids.forEach((id) => readSet.add(String(id)));
   try {
-    localStorage.setItem(READ_STORAGE_KEY, JSON.stringify([...readSet]));
+    localStorage.setItem(readKey(userId), JSON.stringify([...readSet]));
   } catch {
     // Ignore storage quota / privacy mode errors
   }
@@ -76,4 +71,15 @@ export async function fetchNotifications({ signal } = {}) {
 
   const data = await api.get('/api/notifications', { signal });
   return Array.isArray(data.notifications) ? data.notifications : [];
+}
+
+export async function respondToRelief(reliefId, decision, evidence) {
+  const path = `/api/relief/${reliefId}/response`;
+  if (decision === 'REJECTED') {
+    const form = new FormData();
+    form.append('decision', decision);
+    form.append('evidence', evidence);
+    return api.post(path, form);
+  }
+  return api.post(path, { decision });
 }

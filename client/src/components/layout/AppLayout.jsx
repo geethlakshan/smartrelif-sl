@@ -43,13 +43,13 @@ export default function AppLayout() {
   if (user.role === 'TEACHER' && !['/teacher/today', '/teacher/timeline', '/notifications'].includes(pathname.replace(/\/$/, ''))) {
     return <Navigate to="/teacher/today" replace />;
   }
-  return <PortalLayout user={user} />;
+  return <PortalLayout key={user.userId} user={user} />;
 }
 
 function PortalLayout({ user }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const navigate = useNavigate();
-  const notifications = useNotifications();
+  const notifications = useNotifications(undefined, user.userId);
 
   const logout = () => {
     try { localStorage.removeItem(TOKEN_STORAGE_KEY); } catch { /* storage blocked */ }

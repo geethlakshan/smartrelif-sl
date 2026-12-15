@@ -41,4 +41,11 @@ const verifyAdmin = (req, res, next) => {
   next();
 };
 
-module.exports = { verifyToken, verifyAdmin };
+const verifyTeacher = (req, res, next) => {
+  if (req.user?.role !== 'TEACHER') {
+    return res.status(403).json({ success: false, message: 'Teacher privileges required.' });
+  }
+  next();
+};
+
+module.exports = { verifyToken, verifyAdmin, verifyTeacher };

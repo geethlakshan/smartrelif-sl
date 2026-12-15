@@ -25,6 +25,7 @@ export default function NotificationsPage() {
         onRefresh={notifications.refresh}
         onMarkRead={notifications.markRead}
         onMarkAllRead={notifications.markAllRead}
+        canRespond={notifications.user?.role === 'TEACHER'}
       />
     </>
   );

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Send, X } from 'lucide-react';
+import { RefreshCw, Send, X } from 'lucide-react';
 import PageHeader from '../../components/layout/PageHeader';
 import Button from '../../components/ui/Button';
 import SearchInput from '../../components/ui/SearchInput';
@@ -79,7 +79,8 @@ export default function ReliefAssignmentsPage() {
         title="Relief Assignments"
         description={`Manage and dispatch relief coverage for unattended classes on ${formatLongDate(date)}.`}
         actions={data && (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button icon={RefreshCw} variant="outline" onClick={reload} disabled={loading}>Refresh queue</Button>
             <span className="rounded-xl bg-white px-4 py-2 text-sm shadow-sm">Coverage Rate: <strong className="text-primary-700">{coverage}%</strong></span>
             {pending.length > 0 && <span className="rounded-xl bg-red-50 px-4 py-2 text-sm font-semibold text-red-700">{pending.length} Unassigned</span>}
           </div>

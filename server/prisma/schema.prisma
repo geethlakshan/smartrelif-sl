@@ -6,6 +6,7 @@ datasource db {
   provider  = "postgresql"
   url       = env("DATABASE_URL")
   directUrl = env("DIRECT_URL")
+  schemas   = ["public", "relief_internal"]
 }
 
 model Role {
@@ -13,6 +14,8 @@ model Role {
   role_name        String @unique // "ADMIN" or "TEACHER"
   role_description String?
   users            User[]
+
+  @@schema("public")
 }
 
 model User {
@@ -28,7 +31,10 @@ model User {
   special_duties  SpecialDuty[]
   attendances     Attendance[]
   reliefs_covered Relief[]      @relation("ReliefTeacher")
+  relief_responses ReliefResponse[]
   created_at      DateTime      @default(now())
+
+  @@schema("public")
 }
 
 model Subject {
@@ -37,6 +43,8 @@ model Subject {
   subject_group String
   teachers      User[]      @relation("TeacherSubjects")
   timetables    Timetable[]
+
+  @@schema("public")
 }
 
 model Class {
@@ -44,6 +52,8 @@ model Class {
   grade      Int
   section    String
   timetables Timetable[]
+
+  @@schema("public")
 }
 
 model Timetable {
@@ -57,6 +67,8 @@ model Timetable {
   subject     Subject  @relation(fields: [subject_id], references: [subject_id])
   class_room  Class    @relation(fields: [class_id], references: [class_id])
   reliefs     Relief[]
+
+  @@schema("public")
 }
 
 model SpecialDuty {
@@ -66,6 +78,8 @@ model SpecialDuty {
   description String
   user_id     Int
   teacher     User     @relation(fields: [user_id], references: [user_id])
+
+  @@schema("public")
 }
 
 model Attendance {
@@ -75,6 +89,8 @@ model Attendance {
   user_id       Int
   teacher       User     @relation(fields: [user_id], references: [user_id])
   reliefs       Relief[]
+
+  @@schema("public")
 }
 
 model Relief {
@@ -89,4 +105,23 @@ model Relief {
   attendance    Attendance @relation(fields: [attendance_id], references: [attendance_id])
   timetable     Timetable  @relation(fields: [entry_id], references: [entry_id])
   covered_by    User?      @relation("ReliefTeacher", fields: [user_id], references: [user_id])
+  responses     ReliefResponse[]
+
+  @@schema("public")
+}
+
+model ReliefResponse {
+  response_id   Int      @id @default(autoincrement())
+  relief_id     Int
+  teacher_id    Int
+  decision      String   // ACCEPTED or REJECTED
+  responded_at  DateTime @default(now())
+  evidence      Bytes?
+  evidence_type String?
+  relief        Relief   @relation(fields: [relief_id], references: [relief_id], onDelete: Cascade)
+  teacher       User     @relation(fields: [teacher_id], references: [user_id])
+
+  @@unique([relief_id, teacher_id])
+  @@index([teacher_id, responded_at])
+  @@schema("relief_internal")
 }

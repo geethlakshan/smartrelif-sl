@@ -9,7 +9,16 @@ async function getReliefDay(req, res) {
   const [reliefs, attendances] = await Promise.all([
     prisma.relief.findMany({
       where: { date: dayRange(date) },
-      include: { timetable: true, attendance: true },
+      include: {
+        timetable: true, attendance: true,
+        responses: {
+          orderBy: { responded_at: 'desc' },
+          select: {
+            response_id: true, teacher_id: true, decision: true, responded_at: true, evidence_type: true,
+            teacher: { select: { full_name: true } },
+          },
+        },
+      },
       orderBy: [{ period: 'asc' }, { relief_id: 'asc' }],
     }),
     attendanceForDay(prisma, date),

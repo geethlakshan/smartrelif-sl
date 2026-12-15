@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import AppLayout from '../../components/layout/AppLayout';
 import NotificationsPage from './NotificationsPage';
+import NotificationInbox from './NotificationInbox';
 import { useNotifications } from '../../hooks/useNotifications';
 import * as notificationService from '../../services/notificationService';
 
@@ -66,6 +67,44 @@ describe('Teacher notification inbox (SRSL-103)', () => {
     renderPage();
     const box = await screen.findByText('Unable to load notifications');
     expect(within(box.parentElement).getByText('Cannot reach the server.')).toBeInTheDocument();
+  });
+});
+
+describe('Teacher relief responses', () => {
+  function renderRequest() {
+    const onRefresh = vi.fn();
+    const onMarkRead = vi.fn();
+    const request = { ...SAMPLE[0], reliefId: 42, responseStatus: 'AWAITING_RESPONSE' };
+    const submit = vi.spyOn(notificationService, 'respondToRelief').mockResolvedValue({ success: true });
+    render(<NotificationInbox items={[request]} readIds={new Set()} unreadCount={1} canRespond
+      onRefresh={onRefresh} onMarkRead={onMarkRead} onMarkAllRead={vi.fn()} />);
+    return { submit, onRefresh, onMarkRead };
+  }
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('accepts the selected duty and refreshes notifications', async () => {
+    const user = userEvent.setup();
+    const { submit, onRefresh, onMarkRead } = renderRequest();
+    await user.click(screen.getByRole('button', { name: 'Accept', exact: true }));
+    expect(await screen.findByText('Relief duty accepted.')).toBeInTheDocument();
+    expect(submit).toHaveBeenCalledWith(42, 'ACCEPTED', null);
+    expect(onRefresh).toHaveBeenCalledOnce();
+    expect(onMarkRead).toHaveBeenCalledWith(1);
+  });
+
+  it('requires and submits an evidence file when rejecting a duty', async () => {
+    const user = userEvent.setup();
+    const { submit } = renderRequest();
+    await user.click(screen.getByRole('button', { name: 'Reject', exact: true }));
+    await user.click(screen.getByRole('button', { name: 'Submit rejection' }));
+    expect(submit).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('Choose one evidence file up to 5 MB.');
+    const file = new File(['synthetic test evidence'], 'evidence.pdf', { type: 'application/pdf' });
+    await user.upload(screen.getByLabelText('Evidence for rejection'), file);
+    await user.click(screen.getByRole('button', { name: 'Submit rejection' }));
+    expect(await screen.findByText('Relief duty rejected. Your admin can reassign it.')).toBeInTheDocument();
+    expect(submit).toHaveBeenCalledWith(42, 'REJECTED', file);
   });
 });
 

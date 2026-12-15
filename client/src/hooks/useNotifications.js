@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   fetchNotifications,
   getReadNotificationIds,
@@ -8,29 +8,32 @@ import {
 
 export const POLL_INTERVAL_MS = 30000; // 30 seconds
 
-export function useNotifications(intervalMs = POLL_INTERVAL_MS) {
+export function useNotifications(intervalMs = POLL_INTERVAL_MS, userId) {
   const [items, setItems] = useState([]);
-  const [readIds, setReadIds] = useState(() => getReadNotificationIds());
+  const [readIds, setReadIds] = useState(() => getReadNotificationIds(userId));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const loadSequence = useRef(0);
 
   // Fetches the list once.
   //  - silent = true  -> background poll: no spinner, and if it fails we keep
   //                      showing the old list instead of an error box.
   //  - silent = false -> first load / manual Refresh button: show spinner + errors.
   const load = useCallback(async ({ silent = false, signal } = {}) => {
+    const seq = ++loadSequence.current;
     try {
       const list = await fetchNotifications({ signal });
+      if (seq !== loadSequence.current || signal?.aborted) return;
       setItems(list);
-      setReadIds(getReadNotificationIds());
+      setReadIds(getReadNotificationIds(userId));
       setError('');
     } catch (err) {
-      if (err.name === 'AbortError') return; // component went away, ignore
+      if (err.name === 'AbortError' || seq !== loadSequence.current || signal?.aborted) return;
       if (!silent) setError(err.message || 'Could not load notifications.');
     } finally {
-      if (!silent && !signal?.aborted) setLoading(false);
+      if (seq === loadSequence.current && !signal?.aborted) setLoading(false);
     }
-  }, []);
+  }, [userId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -69,12 +72,12 @@ export function useNotifications(intervalMs = POLL_INTERVAL_MS) {
   }, [load]);
 
   const markRead = useCallback((id) => {
-    setReadIds(new Set(markNotificationRead(id)));
-  }, []);
+    setReadIds(markNotificationRead(id, userId));
+  }, [userId]);
 
   const markAllRead = useCallback(() => {
-    setReadIds(new Set(markAllNotificationsRead(items.map((n) => n.notificationId))));
-  }, [items]);
+    setReadIds(markAllNotificationsRead(items.map((n) => n.notificationId), userId));
+  }, [items, userId]);
 
   // Derived value (not stored), so it can never go out of sync with items/readIds
   const unreadCount = useMemo(
