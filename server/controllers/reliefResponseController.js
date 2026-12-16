@@ -3,6 +3,7 @@ const { prisma, serializable } = require('../lib/db');
 const { positiveId, RequestError, requireInput } = require('../lib/request');
 
 const MAX_EVIDENCE_SIZE = 5 * 1024 * 1024;
+const MAX_REASON_LENGTH = 500;
 const extensionByType = {
   'application/pdf': 'pdf',
   'image/jpeg': 'jpg',
@@ -11,13 +12,16 @@ const extensionByType = {
 };
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: MAX_EVIDENCE_SIZE, files: 1, fields: 1, fieldSize: 64, parts: 3 },
+  limits: { fileSize: MAX_EVIDENCE_SIZE, files: 1, fields: 2, fieldSize: 4 * MAX_REASON_LENGTH, parts: 4 },
 }).single('evidence');
 
 function receiveEvidence(req, res, next) {
   upload(req, res, (error) => {
     if (!error) return next();
     if (error.code === 'LIMIT_FILE_SIZE') return next(new RequestError(413, 'Evidence must be 5 MB or smaller.'));
+    if (error.code === 'LIMIT_FIELD_VALUE' && error.field === 'reason') {
+      return next(new RequestError(400, 'Use 500 characters or fewer for the rejection reason.'));
+    }
     return next(new RequestError(400, 'Upload one evidence file.'));
   });
 }
@@ -36,6 +40,11 @@ async function respondToRelief(req, res) {
   const decision = req.body?.decision;
   requireInput(decision === 'ACCEPTED' || decision === 'REJECTED', 'Choose Accept or Reject.');
 
+  const rawReason = req.body?.reason;
+  requireInput(rawReason == null || typeof rawReason === 'string', 'Enter one rejection reason.');
+  const reason = rawReason?.replace(/\r\n?/g, '\n').trim() || null;
+  requireInput(!reason || (reason.length <= MAX_REASON_LENGTH && !reason.includes('\0')),
+    'Enter a rejection reason of up to 500 characters.');
   const evidence = req.file?.buffer;
   const evidence_type = evidence ? evidenceType(evidence) : null;
   if (decision === 'REJECTED') {
@@ -43,6 +52,7 @@ async function respondToRelief(req, res) {
     requireInput(evidence_type, 'Evidence must be a PDF, JPEG, PNG or WebP file.');
   } else {
     requireInput(!evidence, 'Evidence is used for a rejection.');
+    requireInput(!reason, 'A reason is used for a rejection.');
   }
 
   const response = await serializable(async (db) => {
@@ -67,7 +77,7 @@ async function respondToRelief(req, res) {
     }
 
     return db.reliefResponse.create({
-      data: { relief_id, teacher_id, decision, evidence, evidence_type },
+      data: { relief_id, teacher_id, decision, evidence, evidence_type, rejection_reason: reason },
       select: { response_id: true, relief_id: true, decision: true, responded_at: true },
     });
   });

@@ -73,11 +73,12 @@ export async function fetchNotifications({ signal } = {}) {
   return Array.isArray(data.notifications) ? data.notifications : [];
 }
 
-export async function respondToRelief(reliefId, decision, evidence) {
+export async function respondToRelief(reliefId, decision, evidence, reason = '') {
   const path = `/api/relief/${reliefId}/response`;
   if (decision === 'REJECTED') {
     const form = new FormData();
     form.append('decision', decision);
+    if (reason) form.append('reason', reason);
     form.append('evidence', evidence);
     return api.post(path, form);
   }
