@@ -111,15 +111,16 @@ model Relief {
 }
 
 model ReliefResponse {
-  response_id   Int      @id @default(autoincrement())
-  relief_id     Int
-  teacher_id    Int
-  decision      String   // ACCEPTED or REJECTED
-  responded_at  DateTime @default(now())
-  evidence      Bytes?
-  evidence_type String?
-  relief        Relief   @relation(fields: [relief_id], references: [relief_id], onDelete: Cascade)
-  teacher       User     @relation(fields: [teacher_id], references: [user_id])
+  response_id      Int      @id @default(autoincrement())
+  relief_id        Int
+  teacher_id       Int
+  decision         String   // ACCEPTED or REJECTED
+  responded_at     DateTime @default(now())
+  evidence         Bytes?
+  evidence_type    String?
+  rejection_reason String? @db.VarChar(500)
+  relief           Relief   @relation(fields: [relief_id], references: [relief_id], onDelete: Cascade)
+  teacher          User     @relation(fields: [teacher_id], references: [user_id])
 
   @@unique([relief_id, teacher_id])
   @@index([teacher_id, responded_at])

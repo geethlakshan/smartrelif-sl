@@ -5,6 +5,7 @@ import { respondToRelief } from '../../services/notificationService';
 export default function ReliefResponseActions({ item, onResponded }) {
   const [rejecting, setRejecting] = useState(false);
   const [evidence, setEvidence] = useState(null);
+  const [reason, setReason] = useState('');
   const [sending, setSending] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
@@ -17,7 +18,7 @@ export default function ReliefResponseActions({ item, onResponded }) {
     }
     setSending(true);
     try {
-      await respondToRelief(item.reliefId, decision, evidence);
+      await respondToRelief(item.reliefId, decision, evidence, reason.trim());
       setSaved(true);
       onResponded(item, decision);
     } catch (err) {
@@ -34,6 +35,17 @@ export default function ReliefResponseActions({ item, onResponded }) {
       {rejecting ? (
         <form noValidate className="space-y-3" onSubmit={(event) => { event.preventDefault(); submit('REJECTED'); }}>
           <label className="block text-sm font-medium text-slate-800">
+            Reason for rejection <span className="font-normal text-slate-500">(optional)</span>
+            <textarea
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              rows={3}
+              maxLength={500}
+              disabled={sending}
+              className="mt-2 block w-full resize-y rounded-lg border border-slate-200 bg-white px-3 py-2 text-base font-normal"
+            />
+          </label>
+          <label className="block text-sm font-medium text-slate-800">
             Evidence for rejection
             <input
               type="file"
@@ -46,7 +58,7 @@ export default function ReliefResponseActions({ item, onResponded }) {
           </label>
           <p className="text-xs text-slate-600">PDF, JPEG, PNG or WebP, up to 5 MB. Your school admin can review the file.</p>
           <div className="grid grid-cols-2 gap-2">
-            <Button className="min-h-11" variant="outline" disabled={sending} onClick={() => { setRejecting(false); setEvidence(null); setError(''); }}>Cancel</Button>
+            <Button className="min-h-11" variant="outline" disabled={sending} onClick={() => { setRejecting(false); setEvidence(null); setReason(''); setError(''); }}>Cancel</Button>
             <Button className="min-h-11" variant="danger" type="submit" disabled={sending}>{sending ? 'Sending…' : 'Submit rejection'}</Button>
           </div>
         </form>

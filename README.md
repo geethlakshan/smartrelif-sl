@@ -25,7 +25,7 @@
   - **Grade-level experience:** +15%
   - **Weekly relief workload equity:** +15%
   - **No conflicting special duties:** +10%
-- **FR-08 Teacher Mobile Dashboard:** A responsive 8-period timetable with relief notifications. Teachers can accept a duty or reject it with evidence. A rejected duty returns to the admin queue.
+- **FR-08 Teacher Mobile Dashboard:** A responsive 8-period timetable with relief notifications. Teachers can accept a duty or reject it with evidence and an optional written reason. A rejected duty returns to the admin queue.
 - **FR-09 Generative AI Absence Insights:** Uses the **Google Gemini API** to analyze anonymized attendance and relief summaries and recommend timetable adjustments.
 
 ---

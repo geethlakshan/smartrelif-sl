@@ -40,6 +40,9 @@ function RejectionEvidence({ rejections }) {
         {rejections.map((response) => (
           <li key={response.response_id}>
             <p>{response.teacher.full_name}</p>
+            {response.rejection_reason && (
+              <p className="my-1 max-w-xs whitespace-pre-wrap [overflow-wrap:anywhere]">Reason: {response.rejection_reason}</p>
+            )}
             <button type="button" className="font-semibold text-primary-700 underline disabled:opacity-50" disabled={busy}
               onClick={() => download(response)} aria-label={`Download evidence from ${response.teacher.full_name}`}>
               Download evidence

@@ -15,6 +15,7 @@ async function getReliefDay(req, res) {
           orderBy: { responded_at: 'desc' },
           select: {
             response_id: true, teacher_id: true, decision: true, responded_at: true, evidence_type: true,
+            rejection_reason: true,
             teacher: { select: { full_name: true } },
           },
         },

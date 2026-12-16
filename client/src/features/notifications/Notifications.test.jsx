@@ -88,15 +88,16 @@ describe('Teacher relief responses', () => {
     const { submit, onRefresh, onMarkRead } = renderRequest();
     await user.click(screen.getByRole('button', { name: 'Accept', exact: true }));
     expect(await screen.findByText('Relief duty accepted.')).toBeInTheDocument();
-    expect(submit).toHaveBeenCalledWith(42, 'ACCEPTED', null);
+    expect(submit).toHaveBeenCalledWith(42, 'ACCEPTED', null, '');
     expect(onRefresh).toHaveBeenCalledOnce();
     expect(onMarkRead).toHaveBeenCalledWith(1);
   });
 
-  it('requires and submits an evidence file when rejecting a duty', async () => {
+  it('requires evidence and submits the written reason when rejecting a duty', async () => {
     const user = userEvent.setup();
     const { submit } = renderRequest();
     await user.click(screen.getByRole('button', { name: 'Reject', exact: true }));
+    await user.type(screen.getByRole('textbox', { name: /Reason for rejection/ }), '  I am attending a school meeting.  ');
     await user.click(screen.getByRole('button', { name: 'Submit rejection' }));
     expect(submit).not.toHaveBeenCalled();
     expect(screen.getByRole('alert')).toHaveTextContent('Choose one evidence file up to 5 MB.');
@@ -104,7 +105,7 @@ describe('Teacher relief responses', () => {
     await user.upload(screen.getByLabelText('Evidence for rejection'), file);
     await user.click(screen.getByRole('button', { name: 'Submit rejection' }));
     expect(await screen.findByText('Relief duty rejected. Your admin can reassign it.')).toBeInTheDocument();
-    expect(submit).toHaveBeenCalledWith(42, 'REJECTED', file);
+    expect(submit).toHaveBeenCalledWith(42, 'REJECTED', file, 'I am attending a school meeting.');
   });
 });
 
