@@ -2,7 +2,7 @@ const { Prisma } = require('@prisma/client');
 const { RequestError } = require('./request');
 const { ATTENDANCE_PERIODS, WEEKDAYS, WEEKLY_RELIEF_CAP, schoolDate, dayRange, weekRange } = require('./schedule');
 
-function availableStaff(db, entry, date, day, week) {
+function availableStaff(db, { relief_id, timetable: entry }, date, day, week) {
   const weekday = WEEKDAYS[date.getUTCDay()];
   const presentStatuses = [...ATTENDANCE_PERIODS.entries()]
     .filter(([, periods]) => !periods.includes(entry.period))
@@ -37,6 +37,12 @@ function availableStaff(db, entry, date, day, week) {
       AND NOT COALESCE(relief.booked, FALSE)
       AND NOT EXISTS (
         SELECT 1
+        FROM relief_internal."ReliefResponse" AS response
+        WHERE response.relief_id = ${relief_id} AND response.teacher_id = teacher.user_id
+          AND response.decision = 'REJECTED'
+      )
+      AND NOT EXISTS (
+        SELECT 1
         FROM "Timetable" AS lesson
         WHERE lesson.user_id = teacher.user_id
           AND lesson.day_of_week = ${weekday}
@@ -50,7 +56,7 @@ async function rankedCandidates(db, relief) {
   const date = schoolDate(relief.date);
   const day = dayRange(date);
   const week = weekRange(date);
-  const available = await availableStaff(db, entry, date, day, week);
+  const available = await availableStaff(db, relief, date, day, week);
   if (!available.length) return [];
 
   const load = new Map(available.map(({ user_id, weeklyReliefs }) => [user_id, weeklyReliefs]));

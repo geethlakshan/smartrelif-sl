@@ -1,6 +1,13 @@
 import { useMemo, useState } from 'react';
 import { Bell, CheckCheck, Clock, RefreshCw, UserCheck, BookOpen } from 'lucide-react';
 import { formatLongDate } from '../../utils/dates';
+import ReliefResponseActions from './ReliefResponseActions';
+
+const RESPONSE_LABEL = {
+  AWAITING_RESPONSE: 'Awaiting response',
+  ACCEPTED: 'Accepted',
+  REJECTED: 'Rejected',
+};
 
 function formatShortDate(value) {
   if (!value) return 'Today';
@@ -22,10 +29,18 @@ export default function NotificationInbox({
   onRefresh,
   onMarkRead,
   onMarkAllRead,
+  canRespond = false,
   compact = false,
 }) {
   // Only the All / Unread tab is local to this component
   const [filter, setFilter] = useState('ALL');
+  const [notice, setNotice] = useState('');
+
+  function responseSaved(item, decision) {
+    setNotice(decision === 'ACCEPTED' ? 'Relief duty accepted.' : 'Relief duty rejected. Your admin can reassign it.');
+    onMarkRead(item.notificationId);
+    onRefresh();
+  }
 
   const visibleItems = useMemo(() => {
     if (filter === 'UNREAD') {
@@ -86,6 +101,7 @@ export default function NotificationInbox({
         </div>
       </div>
 
+      {notice && <p role="status" className="rounded-xl bg-primary-50 px-4 py-3 text-sm font-medium text-primary-800">{notice}</p>}
       {loading && items.length === 0 ? (
         <div className="space-y-2.5 py-2">
           {[1, 2, 3].map((idx) => (
@@ -119,14 +135,14 @@ export default function NotificationInbox({
           {visibleItems.map((item) => {
             const isUnread = !readIds.has(String(item.notificationId));
             return (
-              <li key={item.notificationId}>
+              <li key={item.notificationId} className={`rounded-xl border ${isUnread ? 'border-primary-200 bg-primary-50/40' : 'border-slate-100 bg-white'}`}>
                 <button
                   type="button"
                   onClick={() => onMarkRead(item.notificationId)}
-                  className={`w-full rounded-xl border p-3.5 text-left transition ${
+                  className={`w-full rounded-xl p-3.5 text-left transition ${
                     isUnread
-                      ? 'border-primary-200 bg-primary-50/40 hover:bg-primary-50/70'
-                      : 'border-slate-100 bg-white hover:bg-slate-50'
+                      ? 'hover:bg-primary-50/70'
+                      : 'hover:bg-slate-50'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -140,7 +156,7 @@ export default function NotificationInbox({
                       <span className="text-sm font-semibold text-slate-900">{item.title}</span>
                     </div>
                     <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
-                      {item.status || 'ALERT'}
+                      {RESPONSE_LABEL[item.responseStatus] ?? (item.status || 'ALERT')}
                     </span>
                   </div>
 
@@ -163,6 +179,9 @@ export default function NotificationInbox({
                     )}
                   </div>
                 </button>
+                {canRespond && item.reliefId != null && item.responseStatus === 'AWAITING_RESPONSE' && (
+                  <ReliefResponseActions item={item} onResponded={responseSaved} />
+                )}
               </li>
             );
           })}

@@ -30,8 +30,8 @@ export function getToken() {
   }
 }
 
-export async function request(path, { method = 'GET', body, signal, authenticated = true, cache } = {}) {
-  const headers = { Accept: 'application/json' };
+export async function request(path, { method = 'GET', body, signal, authenticated = true, cache, download = false } = {}) {
+  const headers = { Accept: download ? '*/*' : 'application/json' };
   const multipart = body instanceof FormData;
   if (body !== undefined && !multipart) headers['Content-Type'] = 'application/json';
   const token = authenticated ? getToken() : null;
@@ -52,6 +52,7 @@ export async function request(path, { method = 'GET', body, signal, authenticate
     throw new ApiError('Cannot reach the server. Check your connection and try again.', 0);
   }
 
+  if (download && response.ok) return response.blob();
   const data = await response.json().catch(() => ({}));
 
   // The backend wraps every reply as { success, message, ... } (see authController.js).
@@ -70,6 +71,7 @@ export const api = {
   post: (path, body, opts) => request(path, { ...opts, method: 'POST', body }),
   put: (path, body, opts) => request(path, { ...opts, method: 'PUT', body }),
   delete: (path, opts) => request(path, { ...opts, method: 'DELETE' }),
+  download: (path) => request(path, { download: true }),
 };
 
 // Sample data is used unless VITE_USE_MOCKS is explicitly "false".

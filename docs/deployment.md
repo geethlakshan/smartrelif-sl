@@ -2,6 +2,8 @@
 
 Use the team's Supabase project and confirm the `public` schema matches [schema.prisma](../server/prisma/schema.prisma). From `server`, run `npx prisma db pull --print` with the team's development connection to inspect its schema. This command leaves the database schema as it is. For a new, empty development database, `npx prisma db push` creates the tables. Coordinate any schema changes on shared databases with their owner.
 
+For an existing database, run [relief-responses.sql](../server/prisma/relief-responses.sql) in the Supabase SQL Editor before deploying the teacher response feature. It adds the responses table in the private `relief_internal` schema, with row-level security enabled. Keep this schema outside the Supabase Data API's exposed schemas. The backend's Prisma connection uses the database owner role for this table.
+
 ## Render API
 
 1. Create a Blueprint from this repository and the branch to deploy. [render.yaml](../render.yaml) configures a Node web service rooted at `server` and uses `/api/health` as its health check.
@@ -25,3 +27,5 @@ Upload the timetable template as the multipart `file` to `POST /api/timetable/im
 Ranking uses a weekly cap of four, awards zero special-duty points on a conflict, and follows the mock's present-by-default rule for teachers whose attendance is unmarked.
 
 Sign in as the assigned teacher and open **My dashboard** to see the relief duty highlighted in the daily timetable. `GET /api/teacher/today` derives the teacher ID from the session and shows the latest Sri Lankan school day. An admin can open **Reports & AI Insights** and choose a date range that includes the test data. `GET /api/reports` and `GET /api/reports/insights` accept inclusive `from` and `to` values in `YYYY-MM-DD` format for ranges up to 366 days.
+
+Open **Notifications** as the assigned teacher to accept the duty or reject it with a PDF, JPEG, PNG, or WebP file up to 5 MB. The inbox polls every 30 seconds while the app is open. On rejection, the duty returns to **Pending Relief** so the admin can reassign it. From the admin queue, **Rejection evidence** downloads the attachment through an authenticated endpoint. The teacher who rejected the duty is excluded from its next candidate list.

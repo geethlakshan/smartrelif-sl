@@ -1,9 +1,11 @@
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import { AlarmClock, AlertTriangle, CircleCheck, Clock, UserPlus } from 'lucide-react';
 import Avatar from '../../components/ui/Avatar';
 import { EmptyState } from '../../components/ui/States';
 import { formatTime } from '../../constants/schedule';
 import { classLabel } from '../../utils/timetable';
+import { api } from '../../services/api';
+import { downloadBlob } from '../../utils/csv';
 import { REASON_LABEL } from './reliefItems';
 
 const PRIORITY = {
@@ -12,6 +14,43 @@ const PRIORITY = {
   high: { label: 'High', cls: 'bg-red-50 text-red-700', icon: AlarmClock },
   routine: { label: 'Scheduled', cls: 'bg-primary-50 text-primary-700', icon: Clock },
 };
+
+function RejectionEvidence({ rejections }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function download(response) {
+    setBusy(true);
+    setError('');
+    try {
+      const file = await api.download(`/api/relief-responses/${response.response_id}/evidence`);
+      const extension = response.evidence_type.split('/')[1];
+      downloadBlob(`relief-evidence-${response.response_id}.${extension}`, file);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <details className="mt-1.5 text-xs text-slate-700">
+      <summary className="cursor-pointer font-medium text-rose-800">Rejection evidence ({rejections.length})</summary>
+      <ul className="mt-1 space-y-2">
+        {rejections.map((response) => (
+          <li key={response.response_id}>
+            <p>{response.teacher.full_name}</p>
+            <button type="button" className="font-semibold text-primary-700 underline disabled:opacity-50" disabled={busy}
+              onClick={() => download(response)} aria-label={`Download evidence from ${response.teacher.full_name}`}>
+              Download evidence
+            </button>
+          </li>
+        ))}
+      </ul>
+      {error && <p role="alert" className="mt-1 text-rose-700">{error}</p>}
+    </details>
+  );
+}
 
 /**
  * SRSL-60: "Pending Relief Assignments" widget.
@@ -43,6 +82,9 @@ export default function PendingReliefWidget({ items, activeId, onFindRelief, ren
             const safePriority = p ?? PRIORITY.routine;
             const open = item.relief.relief_id === activeId;
             const assigned = item.relief.status === 'ASSIGNED';
+            const responses = item.relief.responses ?? [];
+            const accepted = responses.some((response) => response.decision === 'ACCEPTED' && response.teacher_id === item.relief.user_id);
+            const rejections = responses.filter((response) => response.decision === 'REJECTED');
             return (
               <Fragment key={item.relief.relief_id}>
                 <tr className={open ? 'bg-primary-50/50' : ''}>
@@ -74,14 +116,18 @@ export default function PendingReliefWidget({ items, activeId, onFindRelief, ren
                   </td>
                   <td className="px-4 py-3">
                     {assigned ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-2.5 py-1 text-xs font-semibold text-primary-700">
-                        <CircleCheck className="h-3.5 w-3.5" aria-hidden="true" /> {item.substitute?.full_name}
-                      </span>
+                      <div>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-2.5 py-1 text-xs font-semibold text-primary-700">
+                          {accepted && <CircleCheck className="h-3.5 w-3.5" aria-hidden="true" />} {item.substitute?.full_name}
+                        </span>
+                        <p className="mt-1 text-xs text-slate-600">{accepted ? 'Accepted' : 'Awaiting response'}</p>
+                      </div>
                     ) : (
                       <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">
                         <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true" /> Unassigned
                       </span>
                     )}
+                    {!compact && rejections.length > 0 && <RejectionEvidence rejections={rejections} />}
                   </td>
                   <td className="px-4 py-3 text-right">
                     {!assigned && (
