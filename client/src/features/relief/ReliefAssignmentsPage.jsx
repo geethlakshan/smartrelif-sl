@@ -33,6 +33,7 @@ export default function ReliefAssignmentsPage() {
   const safeItems = Array.isArray(items) ? items : [];
   const pending = safeItems.filter((i) => i.relief?.status === 'PENDING');
   const assigned = safeItems.filter((i) => i.relief?.status === 'ASSIGNED');
+  const teacherEmails = useMemo(() => new Map(data?.teachers.map((teacher) => [teacher.user_id, teacher.email])), [data]);
 
   // Deep link from attendance: open the matching lesson until the admin picks another.
   const linkedEntry = Number(params.get('entryId')) || null;
@@ -43,7 +44,7 @@ export default function ReliefAssignmentsPage() {
     const q = query.trim().toLowerCase();
     const list = tab === 'pending' ? pending : assigned;
     if (!q) return list;
-    return list.filter((i) => `${classLabel(i.cls)} ${i.subject?.subject_name} ${i.absentTeacher?.full_name} ${i.substitute?.full_name ?? ''}`.toLowerCase().includes(q));
+    return list.filter((i) => `${classLabel(i.cls)} ${i.subject?.subject_name} ${i.absentTeacher?.full_name} ${i.substitute?.full_name ?? ''} ${i.substitute?.email ?? ''}`.toLowerCase().includes(q));
   }, [tab, pending, assigned, query]);
 
   const selectedItem = selected && safeItems.find((i) => i.relief?.relief_id === selected.reliefId);
@@ -115,6 +116,7 @@ export default function ReliefAssignmentsPage() {
                   item={item}
                   selectedId={selected?.reliefId === item.relief.relief_id ? selected.candidate.teacher.user_id : null}
                   onSelect={(candidate) => { setSelected({ reliefId: item.relief.relief_id, candidate }); setAssignError(null); }}
+                  teacherEmails={teacherEmails}
                 />
               )}
             />
@@ -124,6 +126,9 @@ export default function ReliefAssignmentsPage() {
             <div className="sticky bottom-4 z-10 mt-4 flex flex-wrap items-center gap-4 rounded-2xl bg-slate-800 p-4 text-white shadow-xl" role="region" aria-label="Confirm assignment">
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">Selected: {selected.candidate.teacher.full_name} (Score: {selected.candidate.total}%)</p>
+                <p className="break-all text-sm text-slate-300">
+                  {teacherEmails.get(selected.candidate.teacher.user_id) || `Staff ID #${selected.candidate.teacher.user_id}`}
+                </p>
                 <p className="text-sm text-slate-300">Grade {classLabel(selectedItem.cls)} • Period {selectedItem.relief.period} • {selectedItem.subject?.subject_name}</p>
                 {assignError && <p role="alert" className="mt-1 text-sm font-medium text-red-300">{assignError}</p>}
               </div>

@@ -120,6 +120,11 @@ export default function PendingReliefWidget({ items, activeId, onFindRelief, ren
                         <span className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-2.5 py-1 text-xs font-semibold text-primary-700">
                           {accepted && <CircleCheck className="h-3.5 w-3.5" aria-hidden="true" />} {item.substitute?.full_name}
                         </span>
+                        {!compact && (
+                          <p className="mt-1 break-all text-xs text-slate-600">
+                            {item.substitute?.email || `Staff ID #${item.relief.user_id}`}
+                          </p>
+                        )}
                         <p className="mt-1 text-xs text-slate-600">{accepted ? 'Accepted' : 'Awaiting response'}</p>
                       </div>
                     ) : (
