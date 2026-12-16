@@ -15,7 +15,7 @@ const RANK_LABEL = ['#1 Top Recommendation', '#2 Strong Match', '#3 Standby Matc
  * "show all" toggle, so the list stays readable but nobody is hidden.
  * Candidates are loaded only when this opens, not for every row up front.
  */
-export default function CandidateDropdown({ item, selectedId, onSelect }) {
+export default function CandidateDropdown({ item, selectedId, onSelect, teacherEmails }) {
   const { data, error, loading, reload } = useAsync(() => getCandidates(item.relief.relief_id), [item.relief.relief_id]);
   const [showAll, setShowAll] = useState(false);
   const candidates = Array.isArray(data) ? data : [];
@@ -54,6 +54,9 @@ export default function CandidateDropdown({ item, selectedId, onSelect }) {
                     <p className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-slate-900">{c.teacher.full_name}</span>
                       {i < 3 && <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${i === 0 ? 'bg-primary-600 text-white' : 'bg-primary-50 text-primary-700'}`}>{RANK_LABEL[i]}</span>}
+                    </p>
+                    <p className="break-all text-xs text-slate-600">
+                      {teacherEmails.get(c.teacher.user_id) || `Staff ID #${c.teacher.user_id}`}
                     </p>
                     <p className="truncate text-xs text-slate-500">{rationale(c, item.subject?.subject_name, item.cls?.grade)}</p>
                   </div>
